@@ -7,6 +7,9 @@ const nextConfig = {
       { protocol: 'https', hostname: 'image.tmdb.org' },
     ],
   },
+  outputFileTracingIncludes: {
+    '/*': ['./data/imdb-ratings.json'],
+  },
 };
 
 export default nextConfig;

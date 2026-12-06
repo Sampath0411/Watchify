@@ -1,27 +1,28 @@
 import type { Metadata } from 'next';
-import { Instrument_Serif, Schibsted_Grotesk, JetBrains_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
 import { Providers } from '@/components/Providers';
 import { Nav, MobileTabs } from '@/components/Chrome';
 import './globals.css';
 
-const display = Instrument_Serif({
-  subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
+const display = localFont({
+  src: [
+    { path: '../../public/fonts/instrument-serif-regular.woff2', weight: '400', style: 'normal' },
+    { path: '../../public/fonts/instrument-serif-italic.woff2', weight: '400', style: 'italic' },
+  ],
   variable: '--font-display',
   display: 'swap',
 });
 
-const sans = Schibsted_Grotesk({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+const sans = localFont({
+  src: '../../public/fonts/schibsted-grotesk.woff2',
+  weight: '400 700',
   variable: '--font-sans',
   display: 'swap',
 });
 
-const mono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500'],
+const mono = localFont({
+  src: '../../public/fonts/jetbrains-mono.woff2',
+  weight: '400 500',
   variable: '--font-mono',
   display: 'swap',
 });
