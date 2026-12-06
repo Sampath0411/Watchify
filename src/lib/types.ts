@@ -1,0 +1,88 @@
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
+export interface CastMember {
+  name: string;
+  character: string;
+}
+
+export interface Movie {
+  id: number;
+  title: string;
+  year: number;
+  runtime: number;
+  genres: string[];
+  language: string;
+  popularity: number;
+  poster: string;
+  imdbId?: string;
+  imdbRating?: number;
+  imdbVotes?: number;
+  overview: string;
+  director: string;
+  cast: CastMember[];
+  tagline: string;
+}
+
+export interface Question {
+  id: string;
+  tmdbId: number;
+  difficulty: Difficulty;
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  reportCount: number;
+  isHidden: boolean;
+}
+
+export type MovieStatus = 'none' | 'watchlist' | 'watched';
+
+export interface UserMovie {
+  tmdbId: number;
+  status: MovieStatus;
+  verifiedAt?: string;
+  isFavorite?: boolean;
+  favoriteRank?: number;
+}
+
+export interface QuizAttempt {
+  id: string;
+  tmdbId: number;
+  questionIds: string[];
+  score: number;
+  passed: boolean;
+  createdAt: string;
+}
+
+export interface Profile {
+  username: string;
+  name: string;
+  bio: string;
+  avatar: string;
+  isPrivate: boolean;
+  extendedTimer: boolean;
+  timerDisabled?: boolean;
+  theme: 'dark' | 'light';
+}
+
+export interface WrappedData {
+  username: string;
+  name: string;
+  verifiedCount: number;
+  hours: number;
+  topGenre: string;
+  topDecade: string;
+  favoriteTitle: string;
+  favoriteRating?: number;
+  rarestTitle: string;
+  longestStreak: number;
+  posters: string[];
+}
+
+export interface PublicChallenge {
+  id: string;
+  owner: string;
+  challenger: string;
+  tmdbId: number;
+  passed: boolean;
+  createdAt: string;
+}

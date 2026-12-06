@@ -1,0 +1,196 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { Check, Lock, Moon, RotateCcw, Sun, Timer, Upload, UserRound } from 'lucide-react';
+import { useStore } from '@/lib/store';
+import { TransitionLink } from './Transition';
+
+function Toggle({ checked, onChange, label, description, Icon }: {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  label: string;
+  description: string;
+  Icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onChange(!checked)}
+      className="flex w-full items-center gap-5 rounded-lg border border-border bg-ink p-5 text-left transition-colors hover:border-white/40"
+      data-cursor="Toggle"
+    >
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-pill border border-border"><Icon size={18} strokeWidth={1.5} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-medium text-text">{label}</span>
+        <span className="mt-1 block text-[13px] text-grey-500">{description}</span>
+      </span>
+      <span className={`relative h-7 w-12 shrink-0 rounded-pill transition-colors ${checked ? 'bg-white' : 'bg-white/15'}`}>
+        <motion.span
+          className={`absolute top-1 h-5 w-5 rounded-pill ${checked ? 'bg-black' : 'bg-white'}`}
+          animate={{ left: checked ? 24 : 4 }}
+          transition={{ type: 'spring', stiffness: 500, damping: 32 }}
+        />
+      </span>
+    </button>
+  );
+}
+
+export function SettingsClient() {
+  const { profile, updateProfile, reset, attempts, challenges, user, signOut } = useStore();
+  const [saved, setSaved] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const flash = () => {
+    setSaved(true);
+    window.setTimeout(() => setSaved(false), 1600);
+  };
+
+  const upload = (file?: File) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => updateProfile({ avatar: String(reader.result) });
+    reader.readAsDataURL(file);
+  };
+
+  const timerMode = profile.timerDisabled ? 'off' : profile.extendedTimer ? 'extended' : 'normal';
+
+  return (
+    <div className="mx-auto max-w-3xl px-5 pb-24 pt-32 md:px-10 md:pt-44">
+      <p className="label">Settings</p>
+      <h1 className="mt-4 font-display text-[64px] leading-[0.9] tracking-[-0.045em] md:text-[100px]">Make it yours<span className="text-grey-500">.</span></h1>
+      <p className="body-copy mt-6 max-w-xl">Everything here is stored on this device for the demo. No account, no email, no tracking.</p>
+
+      <section className="mt-14 rounded-lg border border-border bg-ink p-6 md:p-9">
+        <p className="label">Profile</p>
+        <div className="mt-7 flex items-center gap-6">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-pill border border-border bg-white font-display text-3xl text-black">
+            {profile.avatar.startsWith('data:') ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={profile.avatar} alt="Your avatar" className="h-full w-full object-cover" />
+            ) : (
+              profile.avatar || profile.name[0]
+            )}
+          </div>
+          <div>
+            <button type="button" onClick={() => fileRef.current?.click()} className="pill px-5 py-3" data-cursor="Upload"><Upload size={15} /> Upload photo</button>
+            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(event) => upload(event.target.files?.[0])} />
+            <p className="mt-3 text-[12px] text-grey-500">Or keep the initial letter. Both look fine.</p>
+          </div>
+        </div>
+
+        <div className="mt-9 grid gap-5 md:grid-cols-2">
+          <Field label="Name" value={profile.name} onChange={(value) => updateProfile({ name: value })} />
+          <Field label="Username" value={profile.username} prefix="/w/" onChange={(value) => updateProfile({ username: value.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() })} />
+        </div>
+        <div className="mt-5">
+          <label className="label" htmlFor="bio">Bio</label>
+          <div className="mt-2 rounded-md border border-border bg-surface px-5 py-4 focus-within:border-white/60">
+            <textarea
+              id="bio"
+              rows={2}
+              maxLength={80}
+              value={profile.bio}
+              onChange={(event) => updateProfile({ bio: event.target.value })}
+              className="w-full resize-none bg-transparent text-[15px] text-text outline-none placeholder:text-grey-500"
+              placeholder="Say something short."
+            />
+            <p className="mt-1 text-right font-mono text-[10px] text-grey-500">{profile.bio.length}/80</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="mt-12">
+        <p className="label">Privacy & access</p>
+        <div className="mt-5 flex flex-col gap-3">
+          <Toggle
+            checked={profile.isPrivate}
+            onChange={(value) => updateProfile({ isPrivate: value })}
+            label="Private lists"
+            description="Hide your lists from visitors. Your wrapped link can stay public."
+            Icon={Lock}
+          />
+          <Toggle
+            checked={profile.theme === 'dark'}
+            onChange={(value) => updateProfile({ theme: value ? 'dark' : 'light' })}
+            label="Dark mode"
+            description="Black and white either way. This just flips which one is the background."
+            Icon={profile.theme === 'dark' ? Moon : Sun}
+          />
+        </div>
+      </section>
+
+      <section className="mt-12">
+        <p className="label">Quiz timer</p>
+        <p className="mt-2 text-[13px] text-grey-500">Twenty seconds is the default. Change it if you need to.</p>
+        <div className="mt-5 inline-flex rounded-pill border border-border p-1.5">
+          {[
+            { id: 'normal', label: '20 seconds', apply: () => updateProfile({ timerDisabled: false, extendedTimer: false }) },
+            { id: 'extended', label: '40 seconds', apply: () => updateProfile({ timerDisabled: false, extendedTimer: true }) },
+            { id: 'off', label: 'No timer', apply: () => updateProfile({ timerDisabled: true, extendedTimer: false }) },
+          ].map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              onClick={() => { option.apply(); flash(); }}
+              className={`relative flex items-center gap-2 rounded-pill px-5 py-3 text-[13px] ${timerMode === option.id ? 'text-black' : 'text-grey-300 hover:text-text'}`}
+            >
+              {timerMode === option.id && <motion.span layoutId="timer-mode" className="absolute inset-0 -z-10 rounded-pill bg-white" />}
+              <Timer size={14} /> {option.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-12 rounded-lg border border-border bg-ink p-6 md:p-9">
+        <p className="label">Account</p>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <span className="pill cursor-default"><UserRound size={15} /> {user ? `Signed in as @${profile.username}` : 'Local demo mode'}</span>
+          <span className="label">{attempts.length} attempts · {challenges.length} challenges</span>
+          {user ? (
+            <button type="button" onClick={() => void signOut()} className="pill" data-cursor="Sign out">Sign out</button>
+          ) : (
+            <TransitionLink href="/login" className="pill pill-primary px-6" data-cursor="Sign in">Sign in to sync</TransitionLink>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => { reset(); flash(); }}
+          className="pill mt-6"
+          data-cursor="Reset"
+        >
+          <RotateCcw size={15} /> Reset demo data
+        </button>
+        <p className="mt-3 text-[12px] text-grey-500">Puts the sample lists back. Useful for seeing the new-user flow.</p>
+      </section>
+
+      {saved && (
+        <motion.div
+          className="fixed bottom-28 left-1/2 z-[300] flex -translate-x-1/2 items-center gap-2 rounded-pill bg-white px-6 py-3 text-sm font-medium text-black shadow-xl md:bottom-10"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+        >
+          <Check size={16} /> Saved
+        </motion.div>
+      )}
+    </div>
+  );
+}
+
+function Field({ label, value, onChange, prefix }: { label: string; value: string; onChange: (value: string) => void; prefix?: string }) {
+  return (
+    <div>
+      <label className="label" htmlFor={label}>{label}</label>
+      <div className="mt-2 flex items-center rounded-md border border-border bg-surface px-5 py-4 focus-within:border-white/60">
+        {prefix && <span className="font-mono text-[13px] text-grey-500">{prefix}</span>}
+        <input
+          id={label}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className="w-full bg-transparent text-[15px] text-text outline-none"
+        />
+      </div>
+    </div>
+  );
+}

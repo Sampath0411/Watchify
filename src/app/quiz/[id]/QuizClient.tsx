@@ -1,0 +1,127 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { ArrowLeft, Clock3, ShieldAlert } from 'lucide-react';
+import type { Movie, Question } from '@/lib/types';
+import { drawQuestions } from '@/lib/questions';
+import { useStore } from '@/lib/store';
+import { PosterImage } from '@/components/PosterImage';
+import { QuizEngine } from '@/components/QuizEngine';
+import { TransitionLink, useNavigate } from '@/components/Transition';
+
+const COOLDOWN = 6 * 60 * 60 * 1000;
+
+function pad(value: number) { return String(value).padStart(2, '0'); }
+
+function CooldownGate({ until, movie }: { until: number; movie: Movie }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  }, []);
+  const remaining = Math.max(0, until - now);
+  const label = `${pad(Math.floor(remaining / 3600000))}:${pad(Math.floor((remaining % 3600000) / 60000))}:${pad(Math.floor((remaining % 60000) / 1000))}`;
+
+  return (
+    <div className="mx-auto flex min-h-[80vh] max-w-md flex-col items-center justify-center px-5 text-center">
+      <div className="aspect-[2/3] w-40 rotate-[-4deg] overflow-hidden rounded-md">
+        <PosterImage path={movie.poster} title={movie.title} year={movie.year} />
+      </div>
+      <ShieldAlert size={24} strokeWidth={1.5} className="mt-10 text-grey-500" />
+      <h1 className="mt-5 font-display text-5xl leading-none tracking-[-0.04em]">Nope.</h1>
+      <p className="mt-4 text-grey-300">You missed the quiz for {movie.title}. Come back when the clock runs out — the next attempt gets fresh questions.</p>
+      <div className="mt-7 flex items-center gap-2 rounded-pill border border-border px-6 py-3 font-mono text-lg">
+        <Clock3 size={17} strokeWidth={1.5} /> {label}
+      </div>
+      <TransitionLink href={`/movie/${movie.id}`} className="pill mt-8">Back to the movie</TransitionLink>
+    </div>
+  );
+}
+
+export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
+  const { lastAttemptFor, attempts, userMovies } = useStore();
+  const navigate = useNavigate();
+  const [started, setStarted] = useState(false);
+  const [questions, setQuestions] = useState<Question[] | null>(null);
+  const last = lastAttemptFor(movie.id);
+  const failedAt = last && !last.passed ? new Date(last.createdAt).getTime() : 0;
+  const cooldownUntil = failedAt ? failedAt + COOLDOWN : 0;
+  const onCooldown = cooldownUntil > Date.now();
+  const today = new Date().toDateString();
+  const attemptsToday = attempts.filter((attempt) => new Date(attempt.createdAt).toDateString() === today).length;
+  const capped = attemptsToday >= 30 && userMovies[movie.id]?.status !== 'watched';
+  const verified = userMovies[movie.id]?.status === 'watched' && Boolean(userMovies[movie.id]?.verifiedAt);
+
+  const begin = () => {
+    setQuestions(drawQuestions(movie, last?.questionIds ?? []));
+    setStarted(true);
+  };
+
+  if (verified) {
+    return (
+      <div className="mx-auto flex min-h-[80vh] max-w-md flex-col items-center justify-center px-5 text-center">
+        <p className="label">Already proved</p>
+        <h1 className="mt-5 font-display text-5xl leading-none tracking-[-0.04em]">You’re good.</h1>
+        <p className="mt-4 text-grey-300">{movie.title} is already on your Watched list with a verified mark.</p>
+        <TransitionLink href="/me" className="pill pill-primary mt-8">See your list</TransitionLink>
+      </div>
+    );
+  }
+
+  if (capped) {
+    return (
+      <div className="mx-auto flex min-h-[80vh] max-w-md flex-col items-center justify-center px-5 text-center">
+        <h1 className="font-display text-5xl leading-none tracking-[-0.04em]">That’s enough for today.</h1>
+        <p className="mt-4 text-grey-300">Thirty attempts a day is the limit. Come back tomorrow — your list will still be here.</p>
+        <TransitionLink href="/browse" className="pill mt-8">Browse something else</TransitionLink>
+      </div>
+    );
+  }
+
+  if (onCooldown) return <CooldownGate until={cooldownUntil} movie={movie} />;
+
+  if (started && questions) {
+    return (
+      <div className="mx-auto max-w-5xl px-4 pb-24 pt-28 md:px-10 md:pt-36">
+        <div className="mb-6 flex items-center justify-between">
+          <button type="button" onClick={() => { setStarted(false); setQuestions(null); }} className="flex items-center gap-2 text-[13px] text-grey-500 hover:text-text">
+            <ArrowLeft size={15} /> Leave quiz
+          </button>
+          <span className="label text-grey-500">{owner ? `Challenge from ${owner}` : 'Proof quiz'}</span>
+        </div>
+        <QuizEngine
+          key={`${movie.id}-${questions.map((q) => q.id).join('-')}`}
+          movie={movie}
+          questions={questions}
+          owner={owner}
+          onRetry={() => navigate('/browse')}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex min-h-[85vh] max-w-md flex-col items-center justify-center px-5 text-center">
+      <motion.div
+        className="aspect-[2/3] w-48 rotate-[-3deg] overflow-hidden rounded-md"
+        initial={{ opacity: 0, y: 24, rotate: -10 }}
+        animate={{ opacity: 1, y: 0, rotate: -3 }}
+        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <PosterImage path={movie.poster} title={movie.title} year={movie.year} size="w780" />
+      </motion.div>
+      <p className="label mt-12">Before we start</p>
+      <h1 className="mt-4 font-display text-[48px] leading-[0.95] tracking-[-0.04em] md:text-[64px]">Did you actually watch <span className="italic">{movie.title}</span>?</h1>
+      <p className="mt-6 text-sm leading-relaxed text-grey-300">
+        Three questions. Twenty seconds each. Two right and it goes on your Watched list as verified. Miss it and you wait six hours.
+      </p>
+      <button type="button" onClick={begin} className="pill pill-primary mt-8 px-8 py-4 text-[15px]" data-cursor="Start quiz">
+        Yes. Quiz me.
+      </button>
+      <button type="button" onClick={() => navigate(`/movie/${movie.id}`)} className="mt-4 text-[13px] text-grey-500 underline decoration-grey-500/50 underline-offset-4 hover:text-text">
+        No, take me back
+      </button>
+    </div>
+  );
+}
