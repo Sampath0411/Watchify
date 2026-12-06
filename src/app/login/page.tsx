@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { LoginForm } from '@/components/LoginForm';
 import { Footer } from '@/components/Chrome';
 
@@ -16,7 +17,9 @@ export default function LoginPage() {
           Sign in to keep your verified films, favorites and wrapped card on every device. No password needed.
         </p>
         <div className="mt-12">
-          <LoginForm />
+          <Suspense fallback={<p className="label">Loading sign in…</p>}>
+            <LoginForm />
+          </Suspense>
         </div>
       </div>
       <Footer />

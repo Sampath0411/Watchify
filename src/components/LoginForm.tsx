@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { ArrowRight, Mail } from 'lucide-react';
 import { supabase, hasSupabase } from '@/lib/supabase/client';
@@ -10,6 +11,7 @@ export function LoginForm() {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const urlError = useSearchParams().get('error');
 
   const redirectTo = typeof window === 'undefined' ? '' : `${window.location.origin}/auth/callback`;
 
@@ -79,7 +81,12 @@ export function LoginForm() {
         </form>
       )}
 
-      {error && <p className="mt-4 text-[13px] text-red">{error}</p>}
+      {(error || urlError) && (
+        <div className="mt-4 rounded-md border border-red/40 px-4 py-3 text-[13px] leading-relaxed text-red">
+          {error || urlError}
+          {urlError && <p className="mt-2 text-grey-300">Open the sign-in link in the same browser you used to request it, and make sure your Supabase redirect URLs include this site.</p>}
+        </div>
+      )}
       <p className="mt-8 text-[12px] leading-relaxed text-grey-500">
         No password to remember. Your lists, quizzes and wrapped card move with you once you are signed in.
       </p>

@@ -145,7 +145,7 @@ export function SettingsClient() {
       <section className="mt-12 rounded-lg border border-border bg-ink p-6 md:p-9">
         <p className="label">Account</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <span className="pill cursor-default"><UserRound size={15} /> {user ? `Signed in as @${profile.username}` : 'Local demo mode'}</span>
+          <span className="pill cursor-default"><UserRound size={15} /> {user ? `${user.email ?? 'signed in'} · @${profile.username}` : 'Local demo mode'}</span>
           <span className="label">{attempts.length} attempts · {challenges.length} challenges</span>
           {user ? (
             <button type="button" onClick={() => void signOut()} className="pill" data-cursor="Sign out">Sign out</button>
