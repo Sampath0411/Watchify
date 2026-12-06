@@ -59,6 +59,9 @@ export function MeClient({ allMovies }: { allMovies: Movie[] }) {
             <span className="h-4 w-px bg-border" />
             <span className="font-display text-2xl">{hours}h</span><span className="label">Watched</span>
           </div>
+          <TransitionLink href={`/l/${profile.username}`} className="pill px-6 py-3" data-cursor="Share list">
+            <Share2 size={16} /> Share watchlist
+          </TransitionLink>
           <TransitionLink href={`/w/${profile.username}`} className="pill pill-primary px-6 py-3" data-cursor="Wrapped">
             <Share2 size={16} /> Your wrapped
           </TransitionLink>

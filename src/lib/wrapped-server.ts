@@ -1,8 +1,10 @@
 import 'server-only';
 import { MOVIE_BY_ID, wrappedFor, type DemoProfile } from './seed';
+import { getMovie } from './tmdb';
+import type { Movie } from './types';
 import { profileFor } from './profile';
 import { createClient } from './supabase/server';
-import type { Movie, WrappedData } from './types';
+import type { WrappedData } from './types';
 
 export async function getWrapped(username: string): Promise<{ data: WrappedData; movies: Movie[] }> {
   let profile: DemoProfile = profileFor(username);
@@ -33,8 +35,17 @@ export async function getWrapped(username: string): Promise<{ data: WrappedData;
     }
   }
 
+  const movieById = new Map<number, Movie>(MOVIE_BY_ID);
+  for (const id of profile.verified) {
+    if (movieById.has(id)) continue;
+    try {
+      const movie = await getMovie(id);
+      if (movie) movieById.set(id, movie);
+    } catch { /* keep the card renderable even if TMDB is slow */ }
+  }
+
   return {
-    data: wrappedFor(profile),
-    movies: profile.verified.map((id) => MOVIE_BY_ID.get(id)).filter((movie): movie is Movie => Boolean(movie)),
+    data: wrappedFor(profile, movieById),
+    movies: profile.verified.map((id) => movieById.get(id)).filter((movie): movie is Movie => Boolean(movie)),
   };
 }

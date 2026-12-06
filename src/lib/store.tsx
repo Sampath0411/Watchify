@@ -2,8 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import type { MovieStatus, Profile, PublicChallenge, QuizAttempt, UserMovie, WrappedData } from './types';
-import { DEMO_PROFILES, wrappedFor, type DemoProfile } from './seed';
+import type { Movie, MovieStatus, Profile, PublicChallenge, QuizAttempt, UserMovie, WrappedData } from './types';
+import { DEMO_PROFILES, MOVIE_BY_ID, wrappedFor, type DemoProfile } from './seed';
 import { supabase } from './supabase/client';
 
 const STORAGE_KEY = 'watchify:v1';
@@ -398,18 +398,36 @@ export function useStore() {
 
 export function useWrapped(): WrappedData {
   const { profile, userMovies } = useStore();
+  const watchedIds = useMemo(() => Object.values(userMovies)
+    .filter((item) => item.status === 'watched')
+    .sort((a, b) => (a.verifiedAt ?? '').localeCompare(b.verifiedAt ?? ''))
+    .map((item) => item.tmdbId), [userMovies]);
+  const [extraMovies, setExtraMovies] = useState<Record<number, Movie>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    watchedIds.forEach((id) => {
+      if (MOVIE_BY_ID.has(id) || extraMovies[id]) return;
+      fetch(`/api/movies/${id}`)
+        .then((response) => response.ok ? response.json() : null)
+        .then((movie: Movie | null) => {
+          if (movie && !cancelled) setExtraMovies((prev) => prev[id] ? prev : { ...prev, [id]: movie });
+        })
+        .catch(() => undefined);
+    });
+    return () => { cancelled = true; };
+  }, [watchedIds, extraMovies]);
+
   return useMemo(() => {
-    const watchedIds = Object.values(userMovies)
-      .filter((item) => item.status === 'watched')
-      .sort((a, b) => (a.verifiedAt ?? '').localeCompare(b.verifiedAt ?? ''))
-      .map((item) => item.tmdbId);
+    const map = new Map<number, Movie>(MOVIE_BY_ID);
+    Object.entries(extraMovies).forEach(([id, movie]) => map.set(Number(id), movie));
     const favorites = Object.values(userMovies)
       .filter((item) => item.isFavorite)
       .sort((a, b) => (a.favoriteRank ?? 99) - (b.favoriteRank ?? 99))
       .map((item) => item.tmdbId);
     const demoProfile: DemoProfile = { ...demo, username: profile.username, name: profile.name, verified: watchedIds, favorites };
-    return wrappedFor(demoProfile);
-  }, [profile, userMovies]);
+    return wrappedFor(demoProfile, map);
+  }, [profile, userMovies, watchedIds, extraMovies]);
 }
 
 export function statusFor(userMovies: Record<number, UserMovie>, tmdbId: number): MovieStatus {

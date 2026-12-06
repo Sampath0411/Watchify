@@ -219,9 +219,9 @@ export const DEMO_PROFILES: DemoProfile[] = [
 export const getDemoProfile = (username: string) =>
   DEMO_PROFILES.find((profile) => profile.username.toLowerCase() === username.toLowerCase());
 
-export function wrappedFor(profile: DemoProfile): WrappedData {
+export function wrappedFor(profile: DemoProfile, movieById: Map<number, Movie> = MOVIE_BY_ID): WrappedData {
   const watched = profile.verified
-    .map((id) => MOVIE_BY_ID.get(id))
+    .map((id) => movieById.get(id))
     .filter((movie): movie is Movie => Boolean(movie));
 
   const genreCounts = new Map<string, number>();
@@ -236,7 +236,7 @@ export function wrappedFor(profile: DemoProfile): WrappedData {
   const topDecade = [...decadeCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '2010s';
   const rarest = [...watched].sort((a, b) => a.popularity - b.popularity)[0];
   const favorite = profile.favorites
-    .map((id) => MOVIE_BY_ID.get(id))
+    .map((id) => movieById.get(id))
     .find((movie): movie is Movie => Boolean(movie)) ?? watched[0];
 
   return {
@@ -250,6 +250,6 @@ export function wrappedFor(profile: DemoProfile): WrappedData {
     favoriteRating: favorite?.imdbRating,
     rarestTitle: rarest?.title ?? '—',
     longestStreak: 12 + (profile.verified.length % 9),
-    posters: (profile.favorites.length >= 4 ? profile.favorites : watched.slice(0, 4).map((movie) => movie.id)).slice(0, 4).map((id) => MOVIE_BY_ID.get(id)?.poster ?? ''),
+    posters: (profile.favorites.length >= 4 ? profile.favorites : watched.slice(0, 4).map((movie) => movie.id)).slice(0, 4).map((id) => movieById.get(id)?.poster ?? ''),
   };
 }
