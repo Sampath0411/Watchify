@@ -33,7 +33,8 @@ Until the SQL migration is run, sign-in will fail gracefully and the local demo 
 | IMDb ratings | IMDb non-commercial ratings dataset, joined to TMDB IDs; 18.5k titles with 10k+ votes bundled locally |
 | 1080×1920 wrapped image + link previews | Real server-side generation via `next/og` |
 | Accounts, lists, favorites, attempts, challenges | Supabase Postgres + RLS when signed in; `localStorage` demo mode when not signed in |
-| Questions | Curated pools of 12 questions for 12 popular films, plus a metadata-derived fallback for the rest |
+| Questions | Server-only pools of 12 questions for 12 popular films, plus a metadata-derived fallback for the rest |
+| Quiz scoring | Server-side. Questions are encrypted into expiring tokens, answers are scored on the API route, and cooldown/daily caps are checked against Postgres for signed-in users |
 | Question generation / review queue | Not wired to an LLM; report button hides locally after one report in the demo |
 
 To see the new-user flow, go to **Settings → Reset demo data**.

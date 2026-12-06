@@ -23,6 +23,7 @@ create table if not exists public.user_movies (
   verified_at timestamptz,
   is_favorite boolean not null default false,
   favorite_rank integer,
+  verified_by_quiz boolean not null default false,
   updated_at timestamptz not null default now(),
   primary key (user_id, tmdb_id)
 );
@@ -127,8 +128,20 @@ create policy "lists readable when public or own" on public.user_movies for sele
   );
 
 drop policy if exists "lists self write" on public.user_movies;
-create policy "lists self write" on public.user_movies for all
-  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "lists self insert" on public.user_movies for insert
+  with check (auth.uid() = user_id and verified_at is null and verified_by_quiz = false);
+
+create policy "lists self update" on public.user_movies for update
+  using (auth.uid() = user_id)
+  with check (
+    auth.uid() = user_id and (
+      (verified_by_quiz = false and verified_at is null)
+      or verified_by_quiz = true
+    )
+  );
+
+create policy "lists self delete" on public.user_movies for delete
+  using (auth.uid() = user_id and verified_by_quiz = false);
 
 drop policy if exists "attempts self" on public.quiz_attempts;
 create policy "attempts self" on public.quiz_attempts for all
@@ -140,6 +153,39 @@ create policy "challenges readable" on public.challenges for select
 
 drop policy if exists "challenges insert own" on public.challenges;
 create policy "challenges insert own" on public.challenges for insert with check (auth.uid() = challenger_id);
+
+-- Only the server can mark a film as verified. A passing quiz result calls this RPC.
+create or replace function public.verify_movie(p_tmdb_id integer)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.user_movies (user_id, tmdb_id, status, verified_at, updated_at, verified_by_quiz)
+  values (auth.uid(), p_tmdb_id, 'watched', now(), now(), true)
+  on conflict (user_id, tmdb_id) do update
+    set status = 'watched',
+        verified_at = coalesce(public.user_movies.verified_at, now()),
+        updated_at = now(),
+        verified_by_quiz = true;
+end;
+$$;
+
+revoke all on function public.verify_movie(integer) from public;
+grant execute on function public.verify_movie(integer) to authenticated;
+
+-- The browser can edit watchlist/favorites but not flip verification flags.
+create or replace function public.guard_verification()
+returns trigger language plpgsql as $$
+begin
+  if current_user = 'authenticated' and new.verified_by_quiz is distinct from old.verified_by_quiz then
+    raise exception 'verification fields are server-only';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists guard_verification on public.user_movies;
+create trigger guard_verification
+  before update on public.user_movies
+  for each row execute function public.guard_verification();
 
 -- Google sign-in: enable provider in Dashboard → Authentication → Providers → Google.
 -- Magic link: enable Email provider (it is on by default).

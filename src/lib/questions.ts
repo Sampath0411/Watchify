@@ -1,3 +1,4 @@
+import 'server-only';
 import type { Difficulty, Movie, Question } from './types';
 
 type Row = [Difficulty, string, string[], number];

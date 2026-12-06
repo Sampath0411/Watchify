@@ -3,11 +3,10 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Clock3, ShieldAlert } from 'lucide-react';
-import type { Movie, Question } from '@/lib/types';
-import { drawQuestions } from '@/lib/questions';
+import type { Movie } from '@/lib/types';
+import { QuizEngine, type LiveQuestion } from '@/components/QuizEngine';
 import { useStore } from '@/lib/store';
 import { PosterImage } from '@/components/PosterImage';
-import { QuizEngine } from '@/components/QuizEngine';
 import { TransitionLink, useNavigate } from '@/components/Transition';
 
 const COOLDOWN = 6 * 60 * 60 * 1000;
@@ -43,7 +42,8 @@ export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
   const { lastAttemptFor, attempts, userMovies } = useStore();
   const navigate = useNavigate();
   const [started, setStarted] = useState(false);
-  const [questions, setQuestions] = useState<Question[] | null>(null);
+  const [session, setSession] = useState<{ attemptId: string; questions: LiveQuestion[] } | null>(null);
+  const [loading, setLoading] = useState(false);
   const last = lastAttemptFor(movie.id);
   const failedAt = last && !last.passed ? new Date(last.createdAt).getTime() : 0;
   const cooldownUntil = failedAt ? failedAt + COOLDOWN : 0;
@@ -53,9 +53,17 @@ export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
   const capped = attemptsToday >= 30 && userMovies[movie.id]?.status !== 'watched';
   const verified = userMovies[movie.id]?.status === 'watched' && Boolean(userMovies[movie.id]?.verifiedAt);
 
-  const begin = () => {
-    setQuestions(drawQuestions(movie, last?.questionIds ?? []));
-    setStarted(true);
+  const begin = async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams({ exclude: (last?.questionIds ?? []).join(',') });
+      const response = await fetch(`/api/quiz/${movie.id}?${params}`);
+      const data = await response.json() as { attemptId: string; questions: LiveQuestion[] };
+      setSession(data);
+      setStarted(true);
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (verified) {
@@ -81,19 +89,20 @@ export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
 
   if (onCooldown) return <CooldownGate until={cooldownUntil} movie={movie} />;
 
-  if (started && questions) {
+  if (started && session) {
     return (
       <div className="mx-auto max-w-5xl px-4 pb-24 pt-28 md:px-10 md:pt-36">
         <div className="mb-6 flex items-center justify-between">
-          <button type="button" onClick={() => { setStarted(false); setQuestions(null); }} className="flex items-center gap-2 text-[13px] text-grey-500 hover:text-text">
+          <button type="button" onClick={() => { setStarted(false); setSession(null); }} className="flex items-center gap-2 text-[13px] text-grey-500 hover:text-text">
             <ArrowLeft size={15} /> Leave quiz
           </button>
           <span className="label text-grey-500">{owner ? `Challenge from ${owner}` : 'Proof quiz'}</span>
         </div>
         <QuizEngine
-          key={`${movie.id}-${questions.map((q) => q.id).join('-')}`}
+          key={session.attemptId}
           movie={movie}
-          questions={questions}
+          questions={session.questions}
+          attemptId={session.attemptId}
           owner={owner}
           onRetry={() => navigate('/browse')}
         />
@@ -116,8 +125,8 @@ export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
       <p className="mt-6 text-sm leading-relaxed text-grey-300">
         Three questions. Twenty seconds each. Two right and it goes on your Watched list as verified. Miss it and you wait six hours.
       </p>
-      <button type="button" onClick={begin} className="pill pill-primary mt-8 px-8 py-4 text-[15px]" data-cursor="Start quiz">
-        Yes. Quiz me.
+      <button type="button" onClick={() => void begin()} disabled={loading} className="pill pill-primary mt-8 px-8 py-4 text-[15px] disabled:opacity-60" data-cursor="Start quiz">
+        {loading ? 'Drawing questions…' : 'Yes. Quiz me.'}
       </button>
       <button type="button" onClick={() => navigate(`/movie/${movie.id}`)} className="mt-4 text-[13px] text-grey-500 underline decoration-grey-500/50 underline-offset-4 hover:text-text">
         No, take me back

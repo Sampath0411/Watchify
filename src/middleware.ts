@@ -4,10 +4,10 @@ import { NextResponse, type NextRequest } from 'next/server';
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-let unreachable = false;
+let unavailableUntil = 0;
 
 export async function middleware(request: NextRequest) {
-  if (!url || !key || unreachable) return NextResponse.next();
+  if (!url || !key || (unavailableUntil > Date.now())) return NextResponse.next();
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(url, key, {
@@ -29,8 +29,8 @@ export async function middleware(request: NextRequest) {
       new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2000)),
     ]);
   } catch {
-    unreachable = true;
-    // Supabase unreachable — the app continues in local demo mode.
+    unavailableUntil = Date.now() + 30_000;
+    // Supabase unreachable — the app continues in local demo mode and retries shortly.
   }
   return response;
 }
