@@ -31,9 +31,18 @@ export function LoginForm() {
     if (!supabase || !email) return;
     setBusy(true);
     setError('');
-    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo } });
-    if (error) setError(error.message);
-    else setSent(true);
+    const clean = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clean)) {
+      setError('That email address does not look right. Try a real inbox.');
+      setBusy(false);
+      return;
+    }
+    const { error } = await supabase.auth.signInWithOtp({ email: clean, options: { emailRedirectTo: redirectTo } });
+    if (error) {
+      setError(error.code === 'email_address_invalid'
+        ? 'That domain cannot receive mail. Use a real inbox (example.com is a reserved test domain).'
+        : error.message);
+    } else setSent(true);
     setBusy(false);
   };
 

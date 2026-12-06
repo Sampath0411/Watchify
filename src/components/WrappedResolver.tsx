@@ -16,19 +16,20 @@ export function WrappedResolver({
   serverMovies: Movie[];
   allMovies: Movie[];
 }) {
-  const { profile, userMovies, hydrated } = useStore();
+  const { profile, userMovies, hydrated, user } = useStore();
   const localData = useWrapped();
-  const isOwner = profile.username.toLowerCase() === username.toLowerCase() && hydrated;
+  const viewingOwn = profile.username.toLowerCase() === username.toLowerCase() && hydrated;
 
-  const data = isOwner ? localData : serverData;
+  // Signed in: Postgres is the source of truth. Signed out: use the local demo state.
+  const data = user ? serverData : (viewingOwn ? localData : serverData);
   const movies = useMemo(() => {
-    if (!isOwner) return serverMovies;
+    if (user || !viewingOwn) return serverMovies;
     const byId = new Map(allMovies.map((movie) => [movie.id, movie]));
     return Object.values(userMovies)
       .filter((item) => item.status === 'watched')
       .map((item) => byId.get(item.tmdbId))
       .filter((movie): movie is Movie => Boolean(movie));
-  }, [allMovies, isOwner, serverMovies, userMovies]);
+  }, [allMovies, serverMovies, user, viewingOwn, userMovies]);
 
-  return <WrappedClient data={data} movies={movies} isOwner={isOwner} />;
+  return <WrappedClient data={data} movies={movies} isOwner={viewingOwn} />;
 }

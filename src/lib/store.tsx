@@ -98,7 +98,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [remoteLoading, setRemoteLoading] = useState(false);
   const synced = useRef<string>(JSON.stringify(DEFAULT_STATE));
-  const skipSync = useRef(true);
 
   const loadRemote = useCallback(async (current: User) => {
     if (!supabase) return;
@@ -169,7 +168,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
       const next: StoreState = { profile, userMovies, attempts, challenges, reports };
       synced.current = JSON.stringify(next);
-      skipSync.current = true;
       setState(next);
     } catch {
       // Network or schema not ready — keep the local demo state.
@@ -202,23 +200,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setHydrated(true);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!mounted) return;
+      if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT' && event !== 'INITIAL_SESSION') return;
       const current = session?.user ?? null;
       setUser(current);
       setAuthReady(true);
       if (current) void loadRemote(current);
-      else { setState(read()); setHydrated(true); }
+      else { setUser(null); setState(read()); setHydrated(true); }
     });
     return () => { mounted = false; subscription.unsubscribe(); };
   }, [loadRemote]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || user) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch { /* private browsing */ }
-  }, [state, hydrated]);
+  }, [state, hydrated, user]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = state.profile.theme;
@@ -227,7 +226,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!supabase || !user || !authReady || remoteLoading || !hydrated) return;
     const client = supabase;
-    if (skipSync.current) { skipSync.current = false; return; }
     const serialized = JSON.stringify(state);
     if (serialized === synced.current) return;
     const timer = window.setTimeout(async () => {
@@ -302,7 +300,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }
         synced.current = serialized;
       } catch { /* offline: local state still works */ }
-    }, 700);
+    }, 150);
     return () => window.clearTimeout(timer);
   }, [state, user, authReady, remoteLoading, hydrated]);
 
