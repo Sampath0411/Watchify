@@ -67,6 +67,10 @@ create table if not exists public.challenges (
   created_at timestamptz not null default now()
 );
 
+-- Existing databases created before the verification hardening need this column.
+alter table public.user_movies
+  add column if not exists verified_by_quiz boolean not null default false;
+
 create index if not exists user_movies_user_idx on public.user_movies(user_id);
 create index if not exists quiz_attempts_user_idx on public.quiz_attempts(user_id, created_at desc);
 create index if not exists challenges_owner_idx on public.challenges(owner_id, created_at desc);
