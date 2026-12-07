@@ -4,6 +4,7 @@ import { getMovie } from '@/lib/tmdb';
 import { drawQuestions } from '@/lib/questions';
 import { signQuizToken, verifyQuizToken } from '@/lib/quiz-token';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 export const runtime = 'nodejs';
 const COOLDOWN = 6 * 60 * 60 * 1000;
@@ -87,7 +88,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (supabase) {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        const { data: recent } = await supabase
+        // Writes that decide a verified badge go through the service role when it is
+        // configured, so a browser can never award itself a pass.
+        const writer = createAdminClient() ?? supabase;
+        const { data: recent } = await writer
           .from('quiz_attempts')
           .select('passed, created_at')
           .eq('user_id', user.id)
@@ -101,14 +105,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
         const today = new Date();
         today.setHours(0, 0, 0, 0);
-        const { count } = await supabase
+        const { count } = await writer
           .from('quiz_attempts')
           .select('id', { count: 'exact', head: true })
           .eq('user_id', user.id)
           .gte('created_at', today.toISOString());
         if ((count ?? 0) >= DAILY_CAP) return NextResponse.json({ error: 'Daily attempt limit reached' }, { status: 429 });
 
-        await supabase.from('quiz_attempts').insert({
+        await writer.from('quiz_attempts').insert({
           id: body.attemptId,
           user_id: user.id,
           tmdb_id: tmdbId,
@@ -116,7 +120,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           score,
           passed,
         });
-        if (passed) await supabase.rpc('verify_movie', { p_tmdb_id: tmdbId });
+        if (passed) await writer.rpc('verify_movie', { p_tmdb_id: tmdbId });
       }
     }
 

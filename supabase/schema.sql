@@ -216,5 +216,21 @@ create trigger guard_verification
 -- Change the values, then run both lines. Run as the project owner, not the anon key.
 -- update public.profiles set username = 'sampathlox' where username = 'sampathlox_5bdc';
 
+-- The questions table holds correct_index. The app draws questions from code, so no
+-- client ever needs to read it: keep the answers out of the publishable key's reach.
+drop policy if exists "questions readable" on public.questions;
+revoke select on public.questions from anon, authenticated;
+
+-- ── Lockdown (do this once SUPABASE_SERVICE_ROLE_KEY is set in Vercel) ──────────
+-- Right now any signed-in browser can call verify_movie from the console and award
+-- itself a badge. These two lines close that, because the quiz route writes with the
+-- service role instead of the visitor's session. Uncomment AFTER the env var is live,
+-- otherwise nothing can write a verification.
+--
+-- revoke execute on function public.verify_movie(integer) from authenticated;
+-- drop policy if exists "attempts self" on public.quiz_attempts;
+-- create policy "attempts self read" on public.quiz_attempts for select using (auth.uid() = user_id);
+-- create policy "attempts self delete" on public.quiz_attempts for delete using (auth.uid() = user_id);
+
 -- Google sign-in: enable provider in Dashboard → Authentication → Providers → Google.-- Magic link: enable Email provider (it is on by default).
 -- Add http://localhost:3000/auth/callback and your production URL to Authentication → URL Configuration → Redirect URLs.
