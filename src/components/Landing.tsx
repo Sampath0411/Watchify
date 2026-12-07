@@ -36,7 +36,7 @@ function Loader() {
       {!done && (
         <motion.div
           className="pointer-events-none fixed inset-0 z-[10000] flex items-center justify-center bg-black text-white"
-          exit={{ clipPath: 'circle(150% at 50% 50%)' }}
+          exit={{ opacity: 0 }}
           transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
         >
           <motion.div
