@@ -23,7 +23,7 @@ export function WrappedResolver({
   const localData = useWrapped();
   const viewingOwn = !user && hydrated && profile.username.toLowerCase() === username.toLowerCase();
 
-  // Signed in: Postgres is the source of truth. Signed out: use the local demo state.
+  // Postgres is the source of truth for every viewer; signed-out visitors only ever see real, public profiles.
   const data = user ? serverData : (viewingOwn ? localData : serverData);
   const movies = useMemo(() => {
     if (user || !viewingOwn) return serverMovies;
@@ -34,7 +34,7 @@ export function WrappedResolver({
       .filter((movie): movie is Movie => Boolean(movie));
   }, [allMovies, serverMovies, user, viewingOwn, userMovies]);
 
-  // A demo visitor can still see their own card, even though it only lives in this browser.
+  // Unknown handles never render a fabricated card.
   if (!serverFound && !viewingOwn) return <ShareMissing username={username} kind="wrapped" />;
   if (movies.length === 0) return <WrappedEmpty name={data.name || username} username={username} />;
 

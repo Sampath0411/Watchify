@@ -72,7 +72,7 @@ export default function AboutPage() {
               Ratings come from <a href="https://www.imdb.com/" target="_blank" rel="noreferrer" className="text-text underline decoration-grey-500 underline-offset-4 hover:decoration-white">IMDb</a>’s non-commercial dataset, joined to each film through TMDB’s IMDb ID. Every rating links back to its IMDb page.
             </p>
             <p>
-              Posters are served from TMDB and never stored or rehosted here. Questions are cached locally for this demo; in production they would be generated once per film and reviewed for the most popular titles.
+              Posters are served from TMDB and never stored or rehosted here. Questions are generated for each film and reviewed for the most popular titles.
             </p>
           </div>
         </div>

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { Bookmark, Check, Heart, Plus } from 'lucide-react';
+import { Bookmark, Check, Heart, Plus } from '@keyline-icons/react';
 import type { Movie } from '@/lib/types';
 import { useStore } from '@/lib/store';
 import { PosterImage } from './PosterImage';
@@ -22,7 +22,7 @@ export function PosterCard({
   showRank?: number;
   verifiedOnly?: boolean;
 }) {
-  const { userMovies, setStatus, toggleFavorite } = useStore();
+  const { userMovies, setStatus, toggleFavorite, user } = useStore();
   const navigate = useNavigate();
   const entry = userMovies[movie.id];
   const status = entry?.status ?? 'none';
@@ -54,6 +54,10 @@ export function PosterCard({
   const addWatchlist = (event: React.MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
+    if (!user) {
+      navigate(`/login?next=${encodeURIComponent(`/movie/${movie.id}`)}`);
+      return;
+    }
     const rect = ref.current?.getBoundingClientRect();
     if (rect) setOrigin({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
     setTarget({ x: window.innerWidth / 2 - 20, y: 40 });
@@ -138,7 +142,7 @@ export function PosterCard({
               <button
                 type="button"
                 aria-label="Remove from favorites"
-                onClick={(event) => { event.stopPropagation(); toggleFavorite(movie.id); }}
+                onClick={(event) => { event.stopPropagation(); if (!user) { navigate('/login?next=%2Fme'); return; } toggleFavorite(movie.id); }}
                 className="flex h-9 w-9 items-center justify-center rounded-pill border border-white/40 bg-black/30 text-white backdrop-blur transition-transform hover:scale-110 active:scale-95"
                 data-cursor="Unfavorite"
               >
@@ -146,8 +150,8 @@ export function PosterCard({
               </button>
             ) : (
               <TransitionLink
-                href={`/quiz/${movie.id}`}
-                aria-label="Take the proof quiz"
+                href={user ? `/quiz/${movie.id}` : `/login?next=${encodeURIComponent(`/quiz/${movie.id}`)}`}
+                aria-label={user ? 'Take the proof quiz' : 'Sign in to take the proof quiz'}
                 className="flex h-9 w-9 items-center justify-center rounded-pill bg-white text-black transition-transform hover:scale-110 active:scale-95"
                 data-cursor="Prove it"
                 onClick={() => undefined}
@@ -163,8 +167,8 @@ export function PosterCard({
           <button
             type="button"
             aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-            onClick={(event) => { event.stopPropagation(); toggleFavorite(movie.id); }}
-            className="poster-touch-add absolute bottom-3 right-3 z-30 h-11 w-11 items-center justify-center rounded-full bg-white text-black shadow-lg transition-transform active:scale-95"
+            onClick={(event) => { event.stopPropagation(); if (!user) { navigate('/login?next=%2Fme'); return; } toggleFavorite(movie.id); }}
+            className="poster-touch-add glass-dark absolute bottom-3 right-3 z-30 h-11 w-11 items-center justify-center rounded-full text-white shadow-lg transition-transform active:scale-95"
           >
             <Heart size={17} fill={isFavorite ? 'currentColor' : 'none'} />
           </button>
@@ -173,7 +177,7 @@ export function PosterCard({
             type="button"
             aria-label={status === 'watchlist' ? 'Remove from watchlist' : 'Add to watchlist'}
             onClick={addWatchlist}
-            className="poster-touch-add absolute bottom-3 right-3 z-30 h-11 w-11 items-center justify-center rounded-full bg-white text-black shadow-lg transition-transform active:scale-95"
+            className="poster-touch-add glass-dark absolute bottom-3 right-3 z-30 h-11 w-11 items-center justify-center rounded-full text-white shadow-lg transition-transform active:scale-95"
           >
             {status === 'watchlist' ? <Check size={18} strokeWidth={2.4} /> : <Plus size={19} strokeWidth={2.4} />}
           </button>

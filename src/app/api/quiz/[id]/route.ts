@@ -26,7 +26,17 @@ function shuffledOptions(options: string[]) {
   return options.map((text, index) => ({ text, index })).sort(() => Math.random() - 0.5);
 }
 
+async function requireSignedIn() {
+  const supabase = await createClient();
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getUser();
+  return data.user ? supabase : null;
+}
+
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await requireSignedIn())) {
+    return NextResponse.json({ error: 'Sign in required' }, { status: 401 });
+  }
   const { id } = await params;
   const movie = await getMovie(Number(id));
   if (!movie) return NextResponse.json({ error: 'Movie not found' }, { status: 404 });
@@ -59,6 +69,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     body = await request.json();
   } catch {
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
+  }
+
+  if (!(await requireSignedIn())) {
+    return NextResponse.json({ error: 'Sign in required' }, { status: 401 });
   }
 
   if (body.action === 'answer') {

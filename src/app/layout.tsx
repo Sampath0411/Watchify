@@ -14,8 +14,8 @@ const display = localFont({
 });
 
 const sans = localFont({
-  src: '../../public/fonts/schibsted-grotesk.woff2',
-  weight: '400 700',
+  src: '../../public/fonts/outfit.woff2',
+  weight: '300 800',
   variable: '--font-sans',
   display: 'swap',
 });

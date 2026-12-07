@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Copy, Download, Link2, Share2, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { Check, Copy, Download, Link2, Share2, ShieldCheck, Sparkles, X } from '@keyline-icons/react';
 import type { Movie, WrappedData } from '@/lib/types';
 import { PosterImage } from './PosterImage';
 import { WrappedCard } from './WrappedCard';

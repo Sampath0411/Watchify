@@ -6,13 +6,14 @@ import { useStore } from '@/lib/store';
 
 /** /wrapped always means "my card", so send people to their own handle. */
 export default function WrappedRedirect() {
-  const { profile, hydrated } = useStore();
+  const { profile, hydrated, user } = useStore();
   const router = useRouter();
 
   useEffect(() => {
     if (!hydrated) return;
-    router.replace(profile.username ? `/w/${profile.username}` : '/me');
-  }, [hydrated, profile.username, router]);
+    if (!user) router.replace('/login?next=%2Fwrapped');
+    else router.replace(profile.username ? `/w/${profile.username}` : '/me');
+  }, [hydrated, profile.username, router, user]);
 
   return <div className="min-h-[80vh]" aria-busy="true" />;
 }

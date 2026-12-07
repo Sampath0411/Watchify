@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Clock3, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Clock3, ShieldAlert } from '@keyline-icons/react';
 import type { Movie } from '@/lib/types';
 import { QuizEngine, type LiveQuestion } from '@/components/QuizEngine';
 import { useStore } from '@/lib/store';
@@ -39,7 +39,7 @@ function CooldownGate({ until, movie }: { until: number; movie: Movie }) {
 }
 
 export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
-  const { lastAttemptFor, attempts, userMovies, hydrated } = useStore();
+  const { lastAttemptFor, attempts, userMovies, hydrated, user } = useStore();
   const navigate = useNavigate();
   const [started, setStarted] = useState(false);
   const [session, setSession] = useState<{ attemptId: string; questions: LiveQuestion[] } | null>(null);
@@ -59,6 +59,7 @@ export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
   const verified = userMovies[movie.id]?.status === 'watched' && Boolean(userMovies[movie.id]?.verifiedAt);
 
   const begin = async () => {
+    if (!user) return;
     setLoading(true);
     setBeginError('');
     try {
@@ -87,6 +88,27 @@ export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
         <div className="mt-5 h-12 w-full rounded-md bg-surface-2" aria-hidden="true" />
         <div className="mt-3 h-12 w-3/4 rounded-md bg-surface-2" aria-hidden="true" />
         <div className="mt-8 h-12 w-44 rounded-pill bg-surface-2" aria-hidden="true" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="mx-auto flex min-h-[80dvh] max-w-md flex-col items-center justify-center px-5 text-center">
+        <div className="aspect-[2/3] w-36 rotate-[-4deg] overflow-hidden rounded-md">
+          <PosterImage path={movie.poster} title={movie.title} year={movie.year} />
+        </div>
+        <p className="label mt-10">Proof quiz</p>
+        <h1 className="mt-4 font-display text-5xl leading-none tracking-[-0.04em]">Sign in to prove it.</h1>
+        <p className="mt-4 text-grey-300">
+          Passing this quiz is what puts {movie.title} on your Watched list — and that only counts once it’s saved to your account.
+        </p>
+        <TransitionLink href={`/login?next=${encodeURIComponent(`/quiz/${movie.id}`)}`} className="pill pill-primary mt-8 px-8 py-4 text-[15px]">
+          Sign in to take the quiz
+        </TransitionLink>
+        <TransitionLink href={`/movie/${movie.id}`} className="mt-4 text-[13px] text-grey-500 underline decoration-grey-500/50 underline-offset-4 hover:text-text">
+          Back to the movie
+        </TransitionLink>
       </div>
     );
   }

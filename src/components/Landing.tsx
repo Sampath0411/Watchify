@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowDown, ArrowRight, Check, Clapperboard, ScanFace, Share2 } from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, Clapperboard, ScanFace, Share2 } from '@keyline-icons/react';
 import { MOVIES, MOVIE_BY_ID } from '@/lib/seed';
 import { PosterImage } from './PosterImage';
 import { TransitionLink } from './Transition';
@@ -152,7 +152,7 @@ function HowItWorks() {
                 animate={{ opacity: 1, y: 0, rotate: 0 }}
                 exit={{ opacity: 0, y: -30 }}
                 transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                className="relative w-full max-w-[340px] rounded-[36px] border border-white/15 bg-ink p-6 shadow-2xl"
+                className="glass relative w-full max-w-[340px] rounded-[36px] p-6 shadow-2xl"
               >
                 <div className="mb-5 flex items-center justify-between">
                   <span className="font-display text-xl tracking-tight">watchify<span className="text-grey-500">.</span></span>
@@ -242,16 +242,16 @@ export function Landing() {
       <section className="px-5 py-24 md:px-10 md:py-36">
         <div className="mx-auto grid max-w-[1400px] gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
           <div>
-            <p className="label">Live demo</p>
+            <p className="label">The proof quiz</p>
             <h2 className="mt-5 font-display text-[46px] leading-[1.0] tracking-[-0.04em] md:text-[70px]">
               Go on. <span className="italic">Test yourself.</span>
             </h2>
             <p className="body-copy mt-6 max-w-md">
-              Same questions, same timer, no account. If you get two right, you will know exactly how this feels.
+              Same questions, same timer. Sign in, get two right, and it goes on your list for real.
             </p>
             <p className="mt-8 font-mono text-[11px] uppercase tracking-wider text-grey-500">Interstellar · 2014 · 3 questions</p>
           </div>
-          <div className="rounded-lg border border-border bg-ink p-5 md:p-10">
+          <div className="glass rounded-lg p-5 md:p-10">
             <MiniQuiz />
           </div>
         </div>

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { ArrowRight, Mail } from 'lucide-react';
+import { ArrowRight, Mail } from '@keyline-icons/react';
 import { supabase, hasSupabase } from '@/lib/supabase/client';
 
 export function LoginForm() {
@@ -11,9 +11,14 @@ export function LoginForm() {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const urlError = useSearchParams().get('error');
+  const searchParams = useSearchParams();
+  const urlError = searchParams.get('error');
+  const requestedNext = searchParams.get('next');
+  const next = requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//') ? requestedNext : '/me';
 
-  const redirectTo = typeof window === 'undefined' ? '' : `${window.location.origin}/auth/callback`;
+  const redirectTo = typeof window === 'undefined'
+    ? ''
+    : `${window.location.origin}/auth/callback${next !== '/me' ? `?next=${encodeURIComponent(next)}` : ''}`;
 
   const google = async () => {
     if (!supabase) return;
@@ -50,7 +55,7 @@ export function LoginForm() {
     <div className="w-full max-w-md">
       {!hasSupabase && (
         <p className="mb-6 rounded-md border border-border px-4 py-3 text-[13px] text-grey-300">
-          Supabase is not configured here. The app still works in local demo mode.
+          Sign-in is not configured on this deployment, so lists cannot be saved here.
         </p>
       )}
       <button type="button" onClick={google} disabled={busy || !hasSupabase} className="pill pill-primary w-full justify-center py-4 text-[15px] disabled:opacity-50" data-cursor="Google">

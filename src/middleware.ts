@@ -30,7 +30,7 @@ export async function middleware(request: NextRequest) {
     ]);
   } catch {
     unavailableUntil = Date.now() + 30_000;
-    // Supabase unreachable — the app continues in local demo mode and retries shortly.
+    // Supabase unreachable — browsing continues and auth retries shortly.
   }
   return response;
 }

@@ -2,17 +2,21 @@
 
 import { useEffect, useState } from 'react';
 import { MOVIE_BY_ID } from '@/lib/seed';
+import { useStore } from '@/lib/store';
 import { QuizEngine, type LiveQuestion } from './QuizEngine';
+import { TransitionLink } from './Transition';
 
 interface Session { attemptId: string; questions: LiveQuestion[] }
 
 export function MiniQuiz() {
+  const { user, hydrated } = useStore();
   const movie = MOVIE_BY_ID.get(157336)!;
   const [round, setRound] = useState(0);
   const [exclude, setExclude] = useState<string[]>([]);
   const [session, setSession] = useState<Session | null>(null);
 
   useEffect(() => {
+    if (!user) return;
     let cancelled = false;
     setSession(null);
     fetch(`/api/quiz/${movie.id}?exclude=${exclude.join(',')}`)
@@ -20,7 +24,21 @@ export function MiniQuiz() {
       .then((data: Session) => { if (!cancelled) setSession(data); })
       .catch(() => undefined);
     return () => { cancelled = true; };
-  }, [movie.id, exclude, round]);
+  }, [movie.id, exclude, round, user]);
+
+  if (hydrated && !user) {
+    return (
+      <div className="flex min-h-[280px] flex-col items-center justify-center px-4 py-10 text-center">
+        <p className="font-display text-3xl leading-tight">Sign in to try the quiz.</p>
+        <p className="mt-4 max-w-sm text-sm leading-relaxed text-grey-300">
+          The same three questions, the same timer — and if you pass, Interstellar goes on your Watched list for real.
+        </p>
+        <TransitionLink href={`/login?next=${encodeURIComponent(`/quiz/${movie.id}`)}`} className="pill pill-primary mt-7 px-7 py-4" data-cursor="Sign in">
+          Sign in to continue
+        </TransitionLink>
+      </div>
+    );
+  }
 
   if (!session) {
     return (

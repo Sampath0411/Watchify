@@ -1,4 +1,4 @@
-import { Star } from 'lucide-react';
+import { Star } from '@keyline-icons/react';
 import type { Movie } from '@/lib/types';
 import { formatVotes, imdbUrl } from '@/lib/imdb-format';
 

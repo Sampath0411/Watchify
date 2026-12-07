@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Flag, RotateCcw } from 'lucide-react';
+import { ArrowRight, Flag, RotateCcw } from '@keyline-icons/react';
 import type { Difficulty, Movie } from '@/lib/types';
 import { useStore } from '@/lib/store';
 import { PosterImage } from './PosterImage';
@@ -189,7 +189,7 @@ export function QuizEngine({
                   </div>
                 ))}
               </div>
-              <span className="label text-grey-500">{compact ? 'Live demo' : `Proof · ${step + 1}/${questions.length}`}</span>
+              <span className="label text-grey-500">{compact ? 'Proof quiz' : `Proof · ${step + 1}/${questions.length}`}</span>
             </div>
 
             <div className="mb-6 flex items-center justify-between gap-6">

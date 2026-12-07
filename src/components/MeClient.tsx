@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion, Reorder } from 'framer-motion';
-import { ArrowRight, GripVertical, Heart, Share2 } from 'lucide-react';
+import { ArrowRight, GripVertical, Heart, Share2 } from '@keyline-icons/react';
 import type { Movie } from '@/lib/types';
 import { useStore } from '@/lib/store';
 import { useMovieResolver } from '@/lib/use-movie-resolver';
@@ -19,7 +19,7 @@ const tabs: { id: Tab; label: string }[] = [
 ];
 
 export function MeClient({ allMovies }: { allMovies: Movie[] }) {
-  const { profile, userMovies, reorderFavorites, hydrated } = useStore();
+  const { profile, userMovies, reorderFavorites, hydrated, user } = useStore();
   const [tab, setTab] = useState<Tab>('watched');
   const ids = useMemo(() => Object.keys(userMovies).map(Number), [userMovies]);
   const byId = useMovieResolver(ids, allMovies);
@@ -42,6 +42,24 @@ export function MeClient({ allMovies }: { allMovies: Movie[] }) {
     .filter((movie): movie is Movie => Boolean(movie));
 
   const hours = Math.round(watched.reduce((sum, movie) => sum + movie.runtime, 0) / 60);
+
+  if (hydrated && !user) {
+    return (
+      <div className="mx-auto max-w-[900px] px-5 pb-24 pt-32 md:px-10 md:pt-44">
+        <p className="label">Your stuff</p>
+        <h1 className="mt-4 font-display text-[64px] leading-[0.9] tracking-[-0.045em] md:text-[110px]">
+          My lists<span className="text-grey-500">.</span>
+        </h1>
+        <div className="glass mt-12 rounded-lg p-8 text-center md:p-12">
+          <p className="font-display text-3xl leading-tight">Sign in to see your lists.</p>
+          <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-grey-300">
+            Your watchlist, verified films and favorites are saved to your account. Browse freely — sign in when a film is worth keeping.
+          </p>
+          <TransitionLink href="/login?next=%2Fme" className="pill pill-primary mt-7 px-7 py-4" data-cursor="Sign in">Sign in to continue</TransitionLink>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-[1600px] px-5 pb-24 pt-32 md:px-10 md:pt-44">
@@ -68,7 +86,7 @@ export function MeClient({ allMovies }: { allMovies: Movie[] }) {
       </div>
 
       <div className="sticky top-24 z-40 mt-12 flex justify-center">
-        <div className="inline-flex rounded-pill border border-border bg-[var(--bg)]/90 p-1.5 backdrop-blur-xl">
+        <div className="glass inline-flex rounded-pill p-1.5">
           {tabs.map((item) => {
             const active = tab === item.id;
             const count = item.id === 'watched' ? watched.length : item.id === 'watchlist' ? watchlist.length : favorites.length;

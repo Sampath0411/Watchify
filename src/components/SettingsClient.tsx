@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Lock, Moon, RotateCcw, Sun, Timer, Upload, UserRound } from 'lucide-react';
+import { Check, CircleUser, Lock, Moon, RotateCcw, Sun, Timer, Upload } from '@keyline-icons/react';
 import { useStore } from '@/lib/store';
 import { useSiteHost } from '@/lib/use-site-host';
 import { TransitionLink } from './Transition';
@@ -38,7 +38,7 @@ function Toggle({ checked, onChange, label, description, Icon }: {
 }
 
 export function SettingsClient() {
-  const { profile, updateProfile, reset, attempts, challenges, user, signOut, syncError } = useStore();
+  const { profile, updateProfile, reset, attempts, challenges, user, signOut, syncError, hydrated } = useStore();
   const host = useSiteHost();
   const [saved, setSaved] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -57,13 +57,40 @@ export function SettingsClient() {
 
   const timerMode = profile.timerDisabled ? 'off' : profile.extendedTimer ? 'extended' : 'normal';
 
+  if (!hydrated) {
+    return (
+      <div className="mx-auto max-w-3xl px-5 pb-24 pt-32 md:px-10 md:pt-44" aria-busy="true">
+        <span className="sr-only">Loading settings…</span>
+        <div className="h-20 w-56 rounded-md bg-surface-2" aria-hidden="true" />
+        <div className="mt-10 h-64 w-full rounded-lg bg-surface-2" aria-hidden="true" />
+        <div className="mt-6 h-40 w-full rounded-lg bg-surface-2" aria-hidden="true" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-3xl px-5 pb-24 pt-32 md:px-10 md:pt-44">
+        <p className="label">Settings</p>
+        <h1 className="mt-4 font-display text-[64px] leading-[0.9] tracking-[-0.045em] md:text-[100px]">Make it yours<span className="text-grey-500">.</span></h1>
+        <div className="glass mt-12 rounded-lg p-8 md:p-10">
+          <p className="font-display text-3xl leading-tight">Settings live behind your account.</p>
+          <p className="mt-4 max-w-lg text-sm leading-relaxed text-grey-300">
+            Sign in to set your name and username, save films to your watchlist, and take proof quizzes. Nothing is saved on this device without an account.
+          </p>
+          <TransitionLink href="/login?next=%2Fsettings" className="pill pill-primary mt-7 px-7 py-4" data-cursor="Sign in">Sign in to continue</TransitionLink>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-3xl px-5 pb-24 pt-32 md:px-10 md:pt-44">
       <p className="label">Settings</p>
       <h1 className="mt-4 font-display text-[64px] leading-[0.9] tracking-[-0.045em] md:text-[100px]">Make it yours<span className="text-grey-500">.</span></h1>
-      <p className="body-copy mt-6 max-w-xl">Everything here is stored on this device for the demo. No account, no email, no tracking.</p>
+      <p className="body-copy mt-6 max-w-xl">Your profile, lists and quiz settings sync to your account.</p>
 
-      <section className="mt-14 rounded-lg border border-border bg-ink p-6 md:p-9">
+      <section className="mt-14 glass rounded-lg p-6 md:p-9">
         <p className="label">Profile</p>
         <div className="mt-7 flex items-center gap-6">
           <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-pill border border-border bg-white font-display text-3xl text-black">
@@ -90,7 +117,7 @@ export function SettingsClient() {
           Your links: {host}/w/{profile.username || 'your-name'} and {host}/l/{profile.username || 'your-name'}
         </p>
         <p className={`mt-2 font-mono text-[11px] ${syncError ? 'text-red' : 'text-grey-500'}`}>
-          {syncError ?? (user ? 'Changes save automatically.' : 'Saved on this device only. Sign in to keep it everywhere.')}
+          {syncError ?? 'Changes save automatically.'}
         </p>
         <div className="mt-5">
           <label className="label" htmlFor="bio">Bio</label>
@@ -151,16 +178,12 @@ export function SettingsClient() {
         </div>
       </section>
 
-      <section className="mt-12 rounded-lg border border-border bg-ink p-6 md:p-9">
+      <section className="mt-12 glass rounded-lg p-6 md:p-9">
         <p className="label">Account</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <span className="pill cursor-default"><UserRound size={15} /> {user ? `${user.email ?? 'signed in'} · @${profile.username}` : 'Local demo mode'}</span>
+          <span className="pill cursor-default"><CircleUser size={15} /> {`${user.email ?? 'signed in'} · @${profile.username}`}</span>
           <span className="label">{`${attempts.length} attempts · ${challenges.length} challenges`}</span>
-          {user ? (
-            <button type="button" onClick={() => void signOut()} className="pill" data-cursor="Sign out">Sign out</button>
-          ) : (
-            <TransitionLink href="/login" className="pill pill-primary px-6" data-cursor="Sign in">Sign in to sync</TransitionLink>
-          )}
+          <button type="button" onClick={() => void signOut()} className="pill" data-cursor="Sign out">Sign out</button>
         </div>
         <button
           type="button"
@@ -168,12 +191,10 @@ export function SettingsClient() {
           className="pill mt-6"
           data-cursor="Reset"
         >
-          <RotateCcw size={15} /> {user ? 'Clear my lists' : 'Reset demo data'}
+          <RotateCcw size={15} /> Clear my lists
         </button>
         <p className="mt-3 text-[12px] text-grey-500">
-          {user
-            ? 'Removes every film from your account. Your profile, name and settings stay.'
-            : 'Puts the sample lists back. Useful for seeing the new-user flow.'}
+          Removes every film from your account. Your profile, name and settings stay.
         </p>
       </section>
 

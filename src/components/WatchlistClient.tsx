@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Copy, Link2, Share2 } from 'lucide-react';
+import { Check, Copy, Link2, Share2 } from '@keyline-icons/react';
 import type { Movie } from '@/lib/types';
 import { PosterCard } from './PosterCard';
 import { useSiteHost } from '@/lib/use-site-host';

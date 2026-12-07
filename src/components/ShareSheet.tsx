@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Copy, Download, Instagram, Link2, Share2, X } from 'lucide-react';
+import { Camera, Check, Copy, Download, Link2, Share2, X } from '@keyline-icons/react';
 import type { WrappedData } from '@/lib/types';
 
 export function ShareSheet({ data, open, onClose }: { data: WrappedData; open: boolean; onClose: () => void }) {
@@ -126,7 +126,7 @@ export function ShareSheet({ data, open, onClose }: { data: WrappedData; open: b
               className="pill pill-primary mt-3 w-full justify-center py-4 text-[15px] disabled:opacity-60"
               data-cursor="Instagram"
             >
-              <Instagram size={18} strokeWidth={1.5} />
+              <Camera size={18} strokeWidth={1.5} />
               {busy ? 'Preparing card…' : 'Share to Instagram story'}
             </button>
             <p className="mt-3 text-[12px] leading-relaxed text-grey-500">

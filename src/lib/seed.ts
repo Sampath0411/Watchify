@@ -187,39 +187,6 @@ export interface DemoProfile {
   watchlist: number[];
 }
 
-export const DEMO_PROFILES: DemoProfile[] = [
-  {
-    username: 'sam',
-    name: 'Sam Iyer',
-    bio: 'Sci-fi, sourdough, and the occasional three-hour film.',
-    avatar: 'S',
-    verified: [157336, 27205, 155, 496243, 244786, 329865, 545611, 324857, 419430, 120467, 313369, 438631, 335984, 872585, 346698, 603, 680, 550, 238, 278, 129, 372058, 37799, 354141],
-    favorites: [157336, 496243, 329865, 545611],
-    watchlist: [1022789],
-  },
-  {
-    username: 'ravi',
-    name: 'Ravi Menon',
-    bio: 'If it has a heist in it, I have probably seen it.',
-    avatar: 'R',
-    verified: [27205, 155, 680, 550, 603, 238, 278, 37799, 438631, 872585],
-    favorites: [680, 550, 155, 603],
-    watchlist: [496243, 157336],
-  },
-  {
-    username: 'meera',
-    name: 'Meera Rao',
-    bio: 'Subtitles on. Always.',
-    avatar: 'M',
-    verified: [496243, 129, 372058, 120467, 313369, 419430, 354141, 335984, 545611],
-    favorites: [129, 372058, 496243, 354141],
-    watchlist: [329865],
-  },
-];
-
-export const getDemoProfile = (username: string) =>
-  DEMO_PROFILES.find((profile) => profile.username.toLowerCase() === username.toLowerCase());
-
 export function wrappedFor(profile: DemoProfile, movieById: Map<number, Movie> = MOVIE_BY_ID): WrappedData {
   const watched = profile.verified
     .map((id) => movieById.get(id))

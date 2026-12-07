@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import Lenis from 'lenis';
 import { StoreProvider } from '@/lib/store';
 import { TransitionProvider } from './Transition';
+import { LiquidGlass } from './LiquidGlass';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
@@ -24,6 +25,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <StoreProvider>
       <TransitionProvider>
+        <LiquidGlass />
         {children}
       </TransitionProvider>
     </StoreProvider>

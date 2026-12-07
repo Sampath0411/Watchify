@@ -3,30 +3,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import type { Movie, MovieStatus, Profile, PublicChallenge, QuizAttempt, UserMovie, WrappedData } from './types';
-import { DEMO_PROFILES, wrappedFor, type DemoProfile } from './seed';
+import { wrappedFor, type DemoProfile } from './seed';
 import { useMovieResolver } from './use-movie-resolver';
 import { supabase } from './supabase/client';
 
 const STORAGE_KEY = 'watchify:v1';
-
-const demo = DEMO_PROFILES[0];
-
-function initialMovies(): Record<number, UserMovie> {
-  const state: Record<number, UserMovie> = {};
-  demo.verified.forEach((tmdbId, index) => {
-    state[tmdbId] = {
-      tmdbId,
-      status: 'watched',
-      verifiedAt: new Date(Date.now() - (index + 1) * 86400000).toISOString(),
-      isFavorite: demo.favorites.includes(tmdbId),
-      favoriteRank: demo.favorites.indexOf(tmdbId) >= 0 ? demo.favorites.indexOf(tmdbId) + 1 : undefined,
-    };
-  });
-  demo.watchlist.forEach((tmdbId) => {
-    state[tmdbId] = { tmdbId, status: 'watchlist' };
-  });
-  return state;
-}
 
 export interface StoreState {
   profile: Profile;
@@ -38,16 +19,16 @@ export interface StoreState {
 
 const DEFAULT_STATE: StoreState = {
   profile: {
-    username: demo.username,
-    name: demo.name,
-    bio: demo.bio,
-    avatar: demo.avatar,
+    username: '',
+    name: '',
+    bio: '',
+    avatar: '',
     isPrivate: false,
     extendedTimer: false,
     timerDisabled: false,
     theme: 'dark',
   },
-  userMovies: initialMovies(),
+  userMovies: {},
   attempts: [],
   challenges: [],
   reports: [],
@@ -59,22 +40,10 @@ function read(): StoreState {
     try { return window.localStorage.getItem('watchify:theme'); } catch { return null; }
   })();
   const theme: Profile['theme'] = savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : DEFAULT_STATE.profile.theme;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_STATE, profile: { ...DEFAULT_STATE.profile, theme } };
-    const parsed = JSON.parse(raw) as Partial<StoreState> & { v?: number };
-    // Snapshots written before signed-in sync existed could carry account data.
-    if (parsed.v !== 2) return { ...DEFAULT_STATE, profile: { ...DEFAULT_STATE.profile, theme } };
-    return {
-      profile: { ...DEFAULT_STATE.profile, ...parsed.profile, theme },
-      userMovies: parsed.userMovies ?? DEFAULT_STATE.userMovies,
-      attempts: parsed.attempts ?? [],
-      challenges: parsed.challenges ?? [],
-      reports: parsed.reports ?? [],
-    };
-  } catch {
-    return DEFAULT_STATE;
-  }
+  // Signed-out visitors get an empty state — never sample lists or a sample profile.
+  // Any legacy local snapshot is discarded.
+  try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* private browsing */ }
+  return { ...DEFAULT_STATE, profile: { ...DEFAULT_STATE.profile, theme } };
 }
 
 interface StoreContextValue extends StoreState {
@@ -209,7 +178,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const resetToLocal = useCallback(() => {
     // The account snapshot lives in Postgres; never leave it behind in localStorage.
     try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* private browsing */ }
-    setState({ ...DEFAULT_STATE, userMovies: initialMovies() });
+    const theme: Profile['theme'] = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    setState({ ...DEFAULT_STATE, profile: { ...DEFAULT_STATE.profile, theme } });
     setSyncError(null);
   }, []);
 
@@ -397,22 +367,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [runSync]);
 
   const setStatus = useCallback((tmdbId: number, status: MovieStatus) => {
+    if (!user) return;
     setState((prev) => {
       const next = { ...prev.userMovies };
       if (status === 'none') delete next[tmdbId];
       else next[tmdbId] = { ...next[tmdbId], tmdbId, status, verifiedAt: status === 'watched' ? next[tmdbId]?.verifiedAt ?? new Date().toISOString() : undefined };
       return { ...prev, userMovies: next };
     });
-  }, []);
+  }, [user]);
 
   const markVerified = useCallback((tmdbId: number) => {
+    if (!user) return;
     setState((prev) => ({
       ...prev,
       userMovies: { ...prev.userMovies, [tmdbId]: { ...prev.userMovies[tmdbId], tmdbId, status: 'watched', verifiedAt: new Date().toISOString() } },
     }));
-  }, []);
+  }, [user]);
 
   const toggleFavorite = useCallback((tmdbId: number) => {
+    if (!user) return;
     setState((prev) => {
       const entry = prev.userMovies[tmdbId];
       if (!entry || entry.status !== 'watched') return prev;
@@ -430,9 +403,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       });
       return { ...prev, userMovies: next };
     });
-  }, []);
+  }, [user]);
 
   const reorderFavorites = useCallback((orderedIds: number[]) => {
+    if (!user) return;
     setState((prev) => {
       const next = { ...prev.userMovies };
       orderedIds.forEach((tmdbId, index) => {
@@ -440,17 +414,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       });
       return { ...prev, userMovies: next };
     });
-  }, []);
+  }, [user]);
 
   const recordAttempt = useCallback((attempt: QuizAttempt) => {
+    if (!user) return;
     setState((prev) => ({ ...prev, attempts: [attempt, ...prev.attempts].slice(0, 200) }));
-  }, []);
+  }, [user]);
 
   const addChallenge = useCallback((challenge: PublicChallenge) => {
+    if (!user) return;
     setState((prev) => ({ ...prev, challenges: [challenge, ...prev.challenges].slice(0, 100) }));
-  }, []);
+  }, [user]);
 
   const reportQuestion = useCallback((questionId: string, reason?: string) => {
+    if (!user) return;
     setState((prev) => ({ ...prev, reports: prev.reports.includes(questionId) ? prev.reports : [...prev.reports, questionId] }));
     // The category is best-effort: the local report stands either way.
     void fetch('/api/report', {
@@ -458,17 +435,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ questionId, reason: reason ?? 'other' }),
     }).catch(() => {});
-  }, []);
+  }, [user]);
 
   const updateProfile = useCallback((updates: Partial<Profile>) => {
+    // Signed out, only the device theme may change — no profile, no saved data.
+    if (!user && !Object.keys(updates).every((key) => key === 'theme')) return;
     setState((prev) => ({ ...prev, profile: { ...prev.profile, ...updates } }));
-  }, []);
+  }, [user]);
 
   const reset = useCallback(() => {
-    // Signed in, "reset" must never push demo films into the real account.
-    setState((prev) => (user
-      ? { profile: prev.profile, userMovies: {}, attempts: [], challenges: [], reports: [] }
-      : { ...DEFAULT_STATE, userMovies: initialMovies() }));
+    if (!user) return;
+    setState((prev) => ({ profile: prev.profile, userMovies: {}, attempts: [], challenges: [], reports: [] }));
   }, [user]);
 
   const signOut = useCallback(async () => {
@@ -515,7 +492,7 @@ export function useWrapped(): WrappedData {
       .filter((item) => item.isFavorite)
       .sort((a, b) => (a.favoriteRank ?? 99) - (b.favoriteRank ?? 99))
       .map((item) => item.tmdbId);
-    const demoProfile: DemoProfile = { ...demo, username: profile.username, name: profile.name, verified: watchedIds, favorites };
+    const demoProfile: DemoProfile = { username: profile.username, name: profile.name, bio: '', avatar: '', verified: watchedIds, favorites, watchlist: [] };
     return wrappedFor(demoProfile, movieById);
   }, [profile, userMovies, watchedIds, movieById]);
 }

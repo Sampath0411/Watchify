@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from '@keyline-icons/react';
 import type { Movie } from '@/lib/types';
 import type { BrowseResponse } from '@/lib/tmdb';
 import { MOVIES } from '@/lib/seed';
@@ -184,9 +184,9 @@ export function BrowseClient({
         </div>
       )}
 
-      <div className="sticky top-24 z-50 mt-10 -mx-4 rounded-lg border border-border bg-[var(--bg)]/90 px-4 py-4 backdrop-blur-xl md:mx-0 md:px-5">
+      <div className="glass sticky top-24 z-50 mt-10 -mx-4 rounded-lg px-4 py-4 md:mx-0 md:px-5">
         <div className="flex items-center gap-3">
-          <div className="flex flex-1 items-center gap-3 rounded-pill border border-border bg-surface px-5 py-3 focus-within:border-white/60">
+          <div className="glass flex flex-1 items-center gap-3 rounded-pill px-5 py-3 focus-within:border-white/60">
             <Search size={17} strokeWidth={1.5} className="shrink-0 text-grey-500" />
             <input
               value={query}
@@ -217,7 +217,7 @@ export function BrowseClient({
           initial={false}
           animate={{ height: showFilters ? 'auto' : 0, opacity: showFilters ? 1 : 0 }}
           className={showFilters
-            ? 'fixed inset-x-0 bottom-0 z-[120] max-h-[85dvh] overflow-y-auto rounded-t-[28px] border border-border bg-[var(--bg)] px-5 pt-5 shadow-2xl md:static md:z-auto md:max-h-none md:overflow-visible md:rounded-none md:border-0 md:bg-transparent md:px-0 md:pt-5 md:shadow-none'
+            ? 'glass fixed inset-x-0 bottom-0 z-[120] max-h-[85dvh] overflow-y-auto rounded-t-[28px] px-5 pt-5 shadow-2xl md:static md:z-auto md:max-h-none md:overflow-visible md:rounded-none md:border-0 md:bg-transparent md:px-0 md:pt-5 md:shadow-none'
             : 'hidden overflow-hidden md:block'}
           style={showFilters ? { paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' } : undefined}
         >
@@ -249,7 +249,7 @@ export function BrowseClient({
           {loading
             ? 'Looking…'
             : `${(hasFilters ? data.totalResults : results.length).toLocaleString()} films`}
-          {data.source === 'seed' ? ' · demo catalogue' : ''}
+          {data.source === 'seed' ? ' · offline catalogue' : ''}
         </p>
       </div>
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Bookmark, Check, Clock3, Heart, Play, ShieldCheck, Trophy } from 'lucide-react';
+import { ArrowRight, Bookmark, Check, Clock3, Heart, Play, ShieldCheck, Trophy } from '@keyline-icons/react';
 import type { Movie } from '@/lib/types';
 import { useStore } from '@/lib/store';
 import { PosterImage } from './PosterImage';
@@ -63,7 +63,7 @@ function Cooldown({ until }: { until: number }) {
 }
 
 export function MovieDetail({ movie, related }: { movie: Movie; related: Movie[] }) {
-  const { userMovies, setStatus, toggleFavorite, lastAttemptFor, hydrated } = useStore();
+  const { userMovies, setStatus, toggleFavorite, lastAttemptFor, hydrated, user } = useStore();
   const entry = userMovies[movie.id];
   const status = entry?.status ?? 'none';
   const verified = status === 'watched' && Boolean(entry?.verifiedAt);
@@ -143,15 +143,23 @@ export function MovieDetail({ movie, related }: { movie: Movie; related: Movie[]
           )}
 
           <div className="mt-10 flex flex-col gap-3 sm:max-w-md">
-            <button
-              type="button"
-              onClick={() => setStatus(movie.id, status === 'watchlist' ? 'none' : 'watchlist')}
-              className={`pill justify-start px-6 py-4 text-[15px] ${status === 'watchlist' ? 'border-white text-white' : ''}`}
-              data-cursor="Toggle"
-            >
-              <Bookmark size={17} strokeWidth={1.5} fill={status === 'watchlist' ? 'currentColor' : 'none'} />
-              {status === 'watchlist' ? 'On your watchlist — remove' : 'Add to watchlist'}
-            </button>
+            {user ? (
+              <button
+                type="button"
+                onClick={() => setStatus(movie.id, status === 'watchlist' ? 'none' : 'watchlist')}
+                className={`pill justify-start px-6 py-4 text-[15px] ${status === 'watchlist' ? 'border-white text-white' : ''}`}
+                data-cursor="Toggle"
+              >
+                <Bookmark size={17} strokeWidth={1.5} fill={status === 'watchlist' ? 'currentColor' : 'none'} />
+                {status === 'watchlist' ? 'On your watchlist — remove' : 'Add to watchlist'}
+              </button>
+            ) : (
+              <TransitionLink href={`/login?next=${encodeURIComponent(`/movie/${movie.id}`)}`} className="pill pill-primary justify-start px-6 py-4 text-[15px]" data-cursor="Sign in">
+                <Bookmark size={17} strokeWidth={1.5} />
+                Sign in to add to watchlist
+                <ArrowRight size={16} className="ml-auto" />
+              </TransitionLink>
+            )}
 
             {verified ? (
               <div className="flex items-center gap-3 rounded-pill bg-white px-6 py-4 text-[15px] font-medium text-black">
@@ -162,29 +170,33 @@ export function MovieDetail({ movie, related }: { movie: Movie; related: Movie[]
             ) : mounted && onCooldown && hydrated ? (
               <Cooldown until={cooldownUntil} />
             ) : (
-              <TransitionLink href={`/quiz/${movie.id}`} className="pill pill-primary justify-start px-6 py-4 text-[15px]" data-cursor="Prove it">
+              <TransitionLink href={user ? `/quiz/${movie.id}` : `/login?next=${encodeURIComponent(`/quiz/${movie.id}`)}`} className="pill pill-primary justify-start px-6 py-4 text-[15px]" data-cursor="Prove it">
                 <Check size={17} strokeWidth={2} />
-                I’ve watched this — take the quiz
+                {user ? 'I’ve watched this — take the quiz' : 'Sign in to take the quiz'}
                 <ArrowRight size={16} className="ml-auto" />
               </TransitionLink>
             )}
 
-            <button
-              type="button"
-              onClick={() => toggleFavorite(movie.id)}
-              disabled={!verified}
-              className={`pill justify-start px-6 py-4 text-[15px] disabled:cursor-not-allowed disabled:opacity-35 ${entry?.isFavorite ? 'border-white' : ''}`}
-              data-cursor="Favorite"
-            >
-              <Heart size={17} strokeWidth={1.5} fill={entry?.isFavorite ? 'currentColor' : 'none'} />
-              {entry?.isFavorite ? 'One of your favorites' : verified ? 'Make it a favorite' : 'Verify first to favorite'}
-            </button>
+            {user && (
+              <button
+                type="button"
+                onClick={() => toggleFavorite(movie.id)}
+                disabled={!verified}
+                className={`pill justify-start px-6 py-4 text-[15px] disabled:cursor-not-allowed disabled:opacity-35 ${entry?.isFavorite ? 'border-white' : ''}`}
+                data-cursor="Favorite"
+              >
+                <Heart size={17} strokeWidth={1.5} fill={entry?.isFavorite ? 'currentColor' : 'none'} />
+                {entry?.isFavorite ? 'One of your favorites' : verified ? 'Make it a favorite' : 'Verify first to favorite'}
+              </button>
+            )}
           </div>
 
           <p className="mt-5 max-w-md text-[13px] leading-relaxed text-grey-500">
-            {verified
-              ? 'You cleared the quiz for this one. It is on your list for real.'
-              : 'A tick here has to be earned. Three questions, two right, six hours if you miss.'}
+            {!user
+              ? 'Sign-in required. Your watchlist, verified films and favorites are saved to your account.'
+              : verified
+                ? 'You cleared the quiz for this one. It is on your list for real.'
+                : 'A tick here has to be earned. Three questions, two right, six hours if you miss.'}
           </p>
 
           {movie.director && (

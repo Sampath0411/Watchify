@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { Compass, Home, List, Moon, Search, Sun, User } from 'lucide-react';
+import { Compass, Home, List, Moon, Search, Sun, User } from '@keyline-icons/react';
 import { motion } from 'framer-motion';
 import { useStore } from '@/lib/store';
 import { TransitionLink } from './Transition';
@@ -33,7 +33,7 @@ export function Nav() {
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-[200] flex justify-center px-4 pt-4 md:pt-6">
       <motion.nav
-        className="pointer-events-auto flex items-center gap-1 rounded-pill border border-border bg-black/70 px-2 py-2 backdrop-blur-xl md:gap-2 md:px-3"
+        className="glass liquid-glass pointer-events-auto flex items-center gap-1 rounded-pill px-2 py-2 md:gap-2 md:px-3"
         animate={{ paddingTop: scrolled && !expanded ? 5 : 8, paddingBottom: scrolled && !expanded ? 5 : 8 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
         onMouseEnter={() => setExpanded(true)}
@@ -97,7 +97,7 @@ export function MobileTabs() {
 
   return (
     <nav className="show-mobile-only fixed inset-x-0 bottom-0 z-[200] flex justify-center px-4" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
-      <div className="flex w-full max-w-[420px] items-center justify-around rounded-pill border border-white/10 bg-black/85 px-2 py-2 backdrop-blur-xl">
+      <div className="glass liquid-glass flex w-full max-w-[420px] items-center justify-around rounded-pill px-2 py-2">
         {tabs.map(({ href, label, Icon }) => {
           const active = pathname === href;
           return (

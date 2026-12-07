@@ -3,7 +3,6 @@ import { MOVIE_BY_ID, wrappedFor, type DemoProfile } from './seed';
 import { getMovie } from './tmdb';
 import type { Movie } from './types';
 import { createClient } from './supabase/server';
-import { getDemoProfile } from './seed';
 import type { WrappedData } from './types';
 
 const BLANK: DemoProfile = {
@@ -17,9 +16,9 @@ const BLANK: DemoProfile = {
 };
 
 export async function getWrapped(username: string): Promise<{ data: WrappedData; movies: Movie[]; found: boolean }> {
-  const demo = getDemoProfile(username);
-  let profile: DemoProfile = demo ?? { ...BLANK, username, name: username };
-  let found = Boolean(demo);
+  // Only real accounts resolve. There is no demo profile fallback.
+  let profile: DemoProfile = { ...BLANK, username, name: username };
+  let found = false;
 
   const client = await createClient();
   if (client) {

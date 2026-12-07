@@ -2,14 +2,13 @@ import 'server-only';
 import { MOVIE_BY_ID } from './seed';
 import { getMovie } from './tmdb';
 import { createClient } from './supabase/server';
-import { getDemoProfile } from './seed';
 import type { Movie } from './types';
 
 export async function getWatchlist(username: string): Promise<{ username: string; name: string; movies: Movie[]; found: boolean }> {
-  const demo = getDemoProfile(username);
-  let ids = demo?.watchlist ?? [];
-  let name = demo?.name ?? username;
-  let found = Boolean(demo);
+  // Only real accounts resolve. There is no demo profile fallback.
+  let ids: number[] = [];
+  let name = username;
+  let found = false;
 
   const client = await createClient();
   if (client) {
