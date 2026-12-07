@@ -6,6 +6,7 @@ import { Compass, Home, List, Moon, Search, Sun, User } from '@keyline-icons/rea
 import { motion } from 'framer-motion';
 import { useStore } from '@/lib/store';
 import { TransitionLink } from './Transition';
+import { Avatar } from './Avatar';
 
 export function Nav() {
   const pathname = usePathname();
@@ -73,7 +74,7 @@ export function Nav() {
         </button>
         {user ? (
           <TransitionLink href={meHref} data-cursor="Profile" className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-pill border border-white/25 bg-white text-[13px] font-semibold text-black">{profile.avatar || profile.name[0]}</span>
+            <Avatar name={profile.name} avatar={profile.avatar} className="h-9 w-9 border border-white/25 text-[13px]" />
           </TransitionLink>
         ) : (
           <TransitionLink href="/login" data-cursor="Sign in" className="rounded-pill bg-white px-4 py-2 text-[13px] font-medium text-black">Sign in</TransitionLink>

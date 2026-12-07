@@ -1,8 +1,10 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, CircleUser, Lock, Moon, RotateCcw, Sun, Timer, Upload } from '@keyline-icons/react';
+import { Check, CircleUser, Lock, Moon, RotateCcw, Sun, Timer } from '@keyline-icons/react';
+import { Avatar } from './Avatar';
+import { AVATAR_PRESETS, isDefaultAvatar } from '@/lib/avatar-presets';
 import { useStore } from '@/lib/store';
 import { useSiteHost } from '@/lib/use-site-host';
 import { TransitionLink } from './Transition';
@@ -41,18 +43,10 @@ export function SettingsClient() {
   const { profile, updateProfile, reset, attempts, challenges, user, signOut, syncError, hydrated } = useStore();
   const host = useSiteHost();
   const [saved, setSaved] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const flash = () => {
     setSaved(true);
     window.setTimeout(() => setSaved(false), 1600);
-  };
-
-  const upload = (file?: File) => {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => updateProfile({ avatar: String(reader.result) });
-    reader.readAsDataURL(file);
   };
 
   const timerMode = profile.timerDisabled ? 'off' : profile.extendedTimer ? 'extended' : 'normal';
@@ -92,19 +86,28 @@ export function SettingsClient() {
 
       <section className="mt-14 glass rounded-lg p-6 md:p-9">
         <p className="label">Profile</p>
-        <div className="mt-7 flex items-center gap-6">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-pill border border-border bg-white font-display text-3xl text-black">
-            {profile.avatar.startsWith('data:') ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={profile.avatar} alt="Your avatar" className="h-full w-full object-cover" />
-            ) : (
-              profile.avatar || profile.name[0]
-            )}
-          </div>
+        <div className="mt-7 flex flex-wrap items-center gap-6">
+          <Avatar name={profile.name} avatar={profile.avatar} className="h-20 w-20 border border-border text-3xl" />
           <div>
-            <button type="button" onClick={() => fileRef.current?.click()} className="pill px-5 py-3" data-cursor="Upload"><Upload size={15} /> Upload photo</button>
-            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(event) => upload(event.target.files?.[0])} />
-            <p className="mt-3 text-[12px] text-grey-500">Or keep the initial letter. Both look fine.</p>
+            <p className="label">Default photo</p>
+            <div className="mt-3 flex items-center gap-3">
+              {AVATAR_PRESETS.map((preset) => {
+                const active = profile.avatar === preset.id || (!isDefaultAvatar(profile.avatar) && preset.id === 'default-1');
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => { updateProfile({ avatar: preset.id }); flash(); }}
+                    aria-label={`Use the ${preset.label} default photo`}
+                    aria-pressed={active}
+                    className={`rounded-full transition-transform hover:scale-105 active:scale-95 ${active ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : 'opacity-80 hover:opacity-100'}`}
+                  >
+                    <Avatar name={profile.name} avatar={preset.id} className="h-12 w-12 text-lg" />
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-3 text-[12px] text-grey-500">No uploads — pick one of the four defaults. Your initial stays yours.</p>
           </div>
         </div>
 

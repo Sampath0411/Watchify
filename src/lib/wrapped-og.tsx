@@ -32,16 +32,15 @@ export function wrappedOG(data: WrappedData, tall = false) {
               width: tall ? 230 : 150,
               height: tall ? 345 : 225,
               objectFit: 'cover',
-              borderRadius: 20,
+              borderRadius: tall ? 30 : 18,
               transform: `rotate(${[-10, -3, 4, 11][index] ?? 0}deg)`,
-              border: '2px solid #000000',
+              border: '2px solid rgba(255,255,255,0.28)',
             }}
           />
         ))}
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: tall ? 26 : 14 }}>
-        <div style={{ display: 'flex', width: '100%', height: 2, backgroundColor: '#262626' }} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: tall ? 26 : 14, backgroundColor: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: tall ? 36 : 24, padding: tall ? 36 : 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: tall ? 28 : 17, color: MUTED }}>
           <div style={{ display: 'flex' }}>TOP GENRE · {data.topGenre}</div>
           <div style={{ display: 'flex' }}>TOP DECADE · {data.topDecade}</div>

@@ -6,6 +6,7 @@ import type { Movie, MovieStatus, Profile, PublicChallenge, QuizAttempt, UserMov
 import { wrappedFor, type DemoProfile } from './seed';
 import { useMovieResolver } from './use-movie-resolver';
 import { supabase } from './supabase/client';
+import { isDefaultAvatar } from './avatar-presets';
 
 const STORAGE_KEY = 'watchify:v1';
 
@@ -100,7 +101,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         username: String(pr.username ?? current.email?.split('@')[0] ?? 'movie'),
         name: String(pr.name ?? current.user_metadata?.full_name ?? current.email?.split('@')[0] ?? 'Movie fan'),
         bio: String(pr.bio ?? ''),
-        avatar: String(pr.avatar_url ?? ''),
+        // Photo uploads are gone: only the four default DPs survive a load.
+        avatar: isDefaultAvatar(String(pr.avatar_url ?? '')) ? String(pr.avatar_url) : '',
         isPrivate: Boolean(pr.is_private ?? false),
         extendedTimer: Boolean(pr.extended_timer ?? false),
         timerDisabled: Boolean(pr.timer_disabled ?? false),

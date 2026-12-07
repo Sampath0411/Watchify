@@ -75,6 +75,11 @@ alter table public.user_movies
 alter table public.profiles
   add column if not exists preferences jsonb not null default '{}'::jsonb;
 
+-- Photo uploads were removed: purge any stored upload images, keep only default DPs.
+update public.profiles
+  set avatar_url = ''
+  where avatar_url like 'data:%';
+
 create index if not exists user_movies_user_idx on public.user_movies(user_id);
 create index if not exists quiz_attempts_user_idx on public.quiz_attempts(user_id, created_at desc);
 create index if not exists challenges_owner_idx on public.challenges(owner_id, created_at desc);

@@ -28,7 +28,9 @@ export function WrappedCard({ data }: { data: WrappedData }) {
   const rotations = [-12, -4, 4, 12];
 
   return (
-    <div className="grain relative aspect-[9/16] w-full overflow-hidden rounded-xl bg-black text-white" style={{ containerType: 'inline-size' }}>
+    <div className="grain relative aspect-[9/16] w-full overflow-hidden bg-black text-white" style={{ containerType: 'inline-size', borderRadius: '10cqw' }}>
+      <div aria-hidden="true" className="absolute -left-[22%] top-[14%] h-[52%] w-[85%] rounded-full bg-white/[0.13] blur-3xl" />
+      <div aria-hidden="true" className="absolute -right-[25%] bottom-[6%] h-[48%] w-[80%] rounded-full bg-white/[0.09] blur-3xl" />
       <div className="wrapped-rise absolute left-[3%] top-[4%] z-10">
         <p className="font-display leading-[0.72] tracking-[-0.06em]" style={{ fontSize: '40cqw' }}>
           <Count value={data.verifiedCount} delay={150} />
@@ -52,7 +54,7 @@ export function WrappedCard({ data }: { data: WrappedData }) {
             }}
           >
             <div className="wrapped-deal" style={{ animationDelay: `${0.4 + index * 0.14}s` }}>
-              <div className="aspect-[2/3] overflow-hidden rounded-[4cqw] border-2 border-black/60 shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
+              <div className="aspect-[2/3] overflow-hidden rounded-[7cqw] border border-white/25 shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
                 <PosterImage path={poster.path} title={poster.title} year={poster.year} />
               </div>
             </div>
@@ -60,8 +62,8 @@ export function WrappedCard({ data }: { data: WrappedData }) {
         ))}
       </div>
 
-      <div className="wrapped-stats absolute bottom-[12%] left-[7%] right-[7%] z-10">
-        <div className="grid grid-cols-2 gap-y-[3cqw] border-t border-white/20 pt-[4cqw]">
+      <div className="wrapped-stats absolute bottom-[12%] left-[7%] right-[7%] z-10 rounded-[7cqw] border border-white/15 bg-white/[0.08] p-[5cqw] shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_18px_50px_rgba(0,0,0,0.35)] backdrop-blur-xl">
+        <div className="grid grid-cols-2 gap-y-[3cqw]">
           <Stat label="Top genre" value={data.topGenre} />
           <Stat label="Top decade" value={data.topDecade} />
           <Stat label="Hours watched" value={`${data.hours}h`} />
@@ -77,7 +79,7 @@ export function WrappedCard({ data }: { data: WrappedData }) {
         <p className="mt-[3cqw] font-mono text-white/50" style={{ fontSize: '2.6cqw' }}>Rarest watch: {data.rarestTitle}</p>
       </div>
 
-      <div className="absolute bottom-[5%] left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-pill bg-white px-[7cqw] py-[2cqw] font-mono uppercase tracking-[0.14em] text-black" style={{ fontSize: '3cqw' }}>
+      <div className="absolute bottom-[5%] left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-pill border border-white/30 bg-white/[0.14] px-[7cqw] py-[2cqw] font-mono uppercase tracking-[0.14em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl" style={{ fontSize: '3cqw' }}>
         /{data.username}
       </div>
     </div>
