@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { LoginForm } from '@/components/LoginForm';
 import { Footer } from '@/components/Chrome';
 
-export const metadata: Metadata = { title: 'Sign in' };
+export const metadata: Metadata = { title: 'Sign in', robots: { index: false, follow: false } };
 
 export default function LoginPage() {
   return (

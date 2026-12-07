@@ -24,7 +24,7 @@ function Count({ value, delay = 0 }: { value: number; delay?: number }) {
 }
 
 export function WrappedCard({ data }: { data: WrappedData }) {
-  const posters = data.posters.filter(Boolean);
+  const posters = (data.posterDetails?.length ? data.posterDetails : data.posters.map((path) => ({ path, title: '', year: 0 }))).filter((poster) => poster.path);
   const rotations = [-12, -4, 4, 12];
 
   return (
@@ -41,9 +41,9 @@ export function WrappedCard({ data }: { data: WrappedData }) {
       </p>
 
       <div className="absolute left-1/2 top-[38%] z-[5] h-[40%] w-[80%] -translate-x-1/2 -translate-y-1/2">
-        {posters.map((path, index) => (
+        {posters.map((poster, index) => (
           <div
-            key={`${path}-${index}`}
+            key={`${poster.path}-${index}`}
             className="absolute top-1/2 w-[36%]"
             style={{
               zIndex: index + 1,
@@ -53,7 +53,7 @@ export function WrappedCard({ data }: { data: WrappedData }) {
           >
             <div className="wrapped-deal" style={{ animationDelay: `${0.4 + index * 0.14}s` }}>
               <div className="aspect-[2/3] overflow-hidden rounded-[4cqw] border-2 border-black/60 shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
-                <PosterImage path={path} title="" year={0} />
+                <PosterImage path={poster.path} title={poster.title} year={poster.year} />
               </div>
             </div>
           </div>

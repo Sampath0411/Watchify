@@ -3,7 +3,7 @@ import { Footer } from '@/components/Chrome';
 import { TransitionLink } from '@/components/Transition';
 import { Marquee } from '@/components/Marquee';
 
-export const metadata: Metadata = { title: 'About' };
+export const metadata: Metadata = { title: 'About', alternates: { canonical: '/about' } };
 
 export default function AboutPage() {
   return (

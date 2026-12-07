@@ -171,7 +171,7 @@ export const MOVIE_BY_ID = new Map(MOVIES.map((movie) => [movie.id, movie]));
 
 export const GENRES = Array.from(new Set(MOVIES.flatMap((movie) => movie.genres))).sort();
 export const LANGUAGES = Array.from(new Set(MOVIES.map((movie) => movie.language))).sort();
-export const YEARS = Array.from(new Set(MOVIES.map((movie) => movie.year))).sort((a, b) => b - a);
+export const YEARS = Array.from(new Set([2026, 2025, new Date().getFullYear(), ...MOVIES.map((movie) => movie.year)])).sort((a, b) => b - a);
 
 export const POSTER_BASE = 'https://image.tmdb.org/t/p/';
 export const posterUrl = (path: string, size: 'w342' | 'w780' = 'w342') =>
@@ -252,5 +252,9 @@ export function wrappedFor(profile: DemoProfile, movieById: Map<number, Movie> =
     rarestTitle: rarest?.title ?? '—',
     longestStreak: 12 + (profile.verified.length % 9),
     posters: (profile.favorites.length >= 4 ? profile.favorites : watched.slice(0, 4).map((movie) => movie.id)).slice(0, 4).map((id) => movieById.get(id)?.poster ?? ''),
+    posterDetails: (profile.favorites.length >= 4 ? profile.favorites : watched.slice(0, 4).map((movie) => movie.id)).slice(0, 4).map((id) => {
+      const movie = movieById.get(id);
+      return { path: movie?.poster ?? '', title: movie?.title ?? '', year: movie?.year ?? 0 };
+    }),
   };
 }

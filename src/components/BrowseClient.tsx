@@ -10,6 +10,7 @@ import { PosterCard } from './PosterCard';
 
 const sorts = [
   { value: 'popular', label: 'Popular' },
+  { value: 'newest', label: 'Newest' },
   { value: 'rating', label: 'Top rated' },
   { value: 'oldest', label: 'Oldest first' },
 ];
@@ -189,9 +190,9 @@ export function BrowseClient({
           className="overflow-hidden"
         >
           <div className="flex flex-col gap-4 pt-5">
-            <ChipRow label="Genre" options={genres.slice(0, 14)} value={genre} onChange={setGenre} />
+            <ChipRow label="Genre" options={genres} value={genre} onChange={setGenre} />
             <div className="flex flex-wrap gap-5">
-              <ChipRow label="Year" options={years.slice(0, 10).map(String)} value={year} onChange={setYear} />
+              <ChipRow label="Year" options={years.slice(0, 12).map(String)} value={year} onChange={setYear} />
               <ChipRow label="Language" options={languages} value={language} onChange={setLanguage} />
             </div>
             <ChipRow label="Sort" options={sorts.map((item) => item.label)} value={sorts.find((item) => item.value === sort)?.label} onChange={(label) => setSort(sorts.find((item) => item.label === label)?.value ?? 'popular')} />
@@ -209,7 +210,6 @@ export function BrowseClient({
             : `${(hasFilters ? data.totalResults : results.length).toLocaleString()} films`}
           {data.source === 'seed' ? ' · demo catalogue' : ''}
         </p>
-        <p className="label hidden md:block">Hover a poster to add</p>
       </div>
 
       {results.length === 0 && !loading ? (

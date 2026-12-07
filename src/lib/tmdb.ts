@@ -119,7 +119,7 @@ export async function browseMovies(params: BrowseParams): Promise<BrowseResponse
     }
   } else {
     const search: Record<string, string | number> = {
-      sort_by: params.sort === 'oldest' ? 'release_date.asc' : params.sort === 'rating' ? 'vote_average.desc' : 'popularity.desc',
+      sort_by: params.sort === 'newest' ? 'release_date.desc' : params.sort === 'oldest' ? 'release_date.asc' : params.sort === 'rating' ? 'vote_average.desc' : 'popularity.desc',
       page,
       include_adult: 'false',
       append_to_response: 'external_ids',
@@ -151,7 +151,13 @@ export async function browseMovies(params: BrowseParams): Promise<BrowseResponse
   if (params.genre) results = results.filter((movie) => movie.genres.includes(params.genre!));
   if (params.year) results = results.filter((movie) => String(movie.year) === params.year);
   if (params.language) results = results.filter((movie) => movie.language === params.language);
-  results.sort((a, b) => params.sort === 'oldest' ? a.year - b.year : params.sort === 'rating' ? b.popularity - a.popularity : b.popularity - a.popularity);
+  results.sort((a, b) => params.sort === 'newest'
+    ? b.year - a.year || b.popularity - a.popularity
+    : params.sort === 'oldest'
+      ? a.year - b.year
+      : params.sort === 'rating'
+        ? (b.imdbRating ?? b.popularity) - (a.imdbRating ?? a.popularity)
+        : b.popularity - a.popularity);
   const pageSize = 20;
   return {
     results: results.slice((page - 1) * pageSize, page * pageSize),
@@ -210,3 +216,9 @@ export async function trending(): Promise<Movie[]> {
 }
 
 export const FALLBACK_GENRES = GENRES;
+
+/** Genre options come from TMDB's live list, topped up with the seed catalogue. */
+export async function getBrowseGenres(): Promise<string[]> {
+  const genresMap = await genres();
+  return Array.from(new Set([...genresMap.values(), ...GENRES, 'Thriller', 'Documentary'])).sort((a, b) => a.localeCompare(b));
+}

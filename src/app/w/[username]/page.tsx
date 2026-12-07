@@ -16,6 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
   return {
     title: `${username}'s wrapped`,
     description: `${data.verifiedCount} verified films. ${data.hours} hours. Your list. No lies.`,
+    alternates: { canonical: `/w/${username}` },
     openGraph: {
       title: `${username}'s Watchify wrapped`,
       description: `${data.verifiedCount} verified films. Seen it? Prove it.`,

@@ -28,11 +28,10 @@ const mono = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://watchify-pink.vercel.app'),
+  metadataBase: new URL('https://watchify-pink.vercel.app'),
   title: { default: 'Watchify — Seen it? Prove it.', template: '%s · Watchify' },
   description: 'A movie tracker where watched has to be earned. Pass a short quiz, build a list that means something, and let your friends call your bluff.',
   applicationName: 'Watchify',
-  alternates: { canonical: '/' },
   verification: { google: 'google7e3e360cec92e42e' },
   robots: { index: true, follow: true },
   openGraph: {

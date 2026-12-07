@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { Bookmark, Check, Heart, Plus } from 'lucide-react';
 import type { Movie } from '@/lib/types';
@@ -29,16 +29,7 @@ export function PosterCard({
   const isFavorite = Boolean(entry?.isFavorite);
   const ref = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState(false);
-  // Touch screens never hover, so the overlay has to be permanent there.
-  const [coarse, setCoarse] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia('(pointer: coarse)');
-    setCoarse(query.matches);
-    const sync = () => setCoarse(query.matches);
-    query.addEventListener('change', sync);
-    return () => query.removeEventListener('change', sync);
-  }, []);
-  const revealed = hovered || coarse;
+  const revealed = hovered;
   const [flying, setFlying] = useState(false);
   const [origin, setOrigin] = useState({ x: 0, y: 0 });
   const [target, setTarget] = useState({ x: 0, y: 0 });
@@ -166,6 +157,27 @@ export function PosterCard({
             )}
           </div>
         </motion.div>
+
+        {/* Shown only where hover does not exist: @media (hover: none) in globals.css. */}
+        {verifiedOnly ? (
+          <button
+            type="button"
+            aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+            onClick={(event) => { event.stopPropagation(); toggleFavorite(movie.id); }}
+            className="poster-touch-add absolute bottom-3 right-3 z-30 h-11 w-11 items-center justify-center rounded-full bg-white text-black shadow-lg transition-transform active:scale-95"
+          >
+            <Heart size={17} fill={isFavorite ? 'currentColor' : 'none'} />
+          </button>
+        ) : status !== 'watched' ? (
+          <button
+            type="button"
+            aria-label={status === 'watchlist' ? 'Remove from watchlist' : 'Add to watchlist'}
+            onClick={addWatchlist}
+            className="poster-touch-add absolute bottom-3 right-3 z-30 h-11 w-11 items-center justify-center rounded-full bg-white text-black shadow-lg transition-transform active:scale-95"
+          >
+            {status === 'watchlist' ? <Check size={18} strokeWidth={2.4} /> : <Plus size={19} strokeWidth={2.4} />}
+          </button>
+        ) : null}
       </motion.div>
 
       <div className="mt-3 px-0.5">

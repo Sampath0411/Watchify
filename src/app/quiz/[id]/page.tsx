@@ -4,7 +4,7 @@ import { QuizClient } from './QuizClient';
 import { getMovie } from '@/lib/tmdb';
 
 export const revalidate = 3600;
-export const metadata: Metadata = { title: 'Proof quiz' };
+export const metadata: Metadata = { title: 'Proof quiz', robots: { index: false, follow: false } };
 
 export default async function QuizPage({
   params,

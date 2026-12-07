@@ -10,7 +10,11 @@ export const revalidate = 3600;
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const movie = await getMovie(Number(id));
-  return { title: movie?.title ?? 'Movie', description: movie?.overview };
+  return {
+    title: movie?.title ?? 'Movie',
+    description: movie?.overview,
+    ...(movie ? { alternates: { canonical: `/movie/${id}` } } : {}),
+  };
 }
 
 export default async function MoviePage({ params }: { params: Promise<{ id: string }> }) {

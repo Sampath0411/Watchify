@@ -187,6 +187,12 @@ img { display: block; }
   background: var(--surface-2);
 }
 
+/* Touch devices have no hover, so poster actions need a permanently visible target. */
+.poster-touch-add { display: none; }
+@media (hover: none) {
+  .poster-touch-add { display: flex; }
+}
+
 .shimmer {
   background: linear-gradient(100deg, var(--surface-2) 20%, #2a2a2a 40%, var(--surface-2) 60%);
   background-size: 200% 100%;

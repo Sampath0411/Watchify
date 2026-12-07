@@ -66,6 +66,12 @@ export interface Profile {
   theme: 'dark' | 'light';
 }
 
+export interface WrappedPoster {
+  path: string;
+  title: string;
+  year: number;
+}
+
 export interface WrappedData {
   username: string;
   name: string;
@@ -78,6 +84,7 @@ export interface WrappedData {
   rarestTitle: string;
   longestStreak: number;
   posters: string[];
+  posterDetails: WrappedPoster[];
 }
 
 export interface PublicChallenge {

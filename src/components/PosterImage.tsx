@@ -45,7 +45,7 @@ export function PosterImage({
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={src}
-      alt={`${title} (${year}) poster`}
+      alt={title ? (year ? `${title} (${year}) poster` : `${title} poster`) : 'Film poster'}
       loading={priority ? 'eager' : 'lazy'}
       decoding="async"
       onError={() => setFailed(true)}

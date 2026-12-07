@@ -54,13 +54,16 @@ function Loader() {
 }
 
 function PosterColumn({ movies, reverse = false }: { movies: typeof MOVIES; reverse?: boolean }) {
-  const loop = [...movies, ...movies];
   return (
     <div className="relative h-[130%] w-[110px] shrink-0 overflow-hidden opacity-60 md:w-[170px]">
       <div className={`vertical-track ${reverse ? 'vertical-track-slow' : ''}`} style={reverse ? { animationDirection: 'reverse' } : undefined}>
-        {loop.map((movie, index) => (
-          <div key={`${movie.id}-${index}`} className="mb-3 aspect-[2/3] w-full overflow-hidden rounded-md">
-            <PosterImage path={movie.poster} title={movie.title} year={movie.year} />
+        {[0, 1].map((copy) => (
+          <div key={copy} aria-hidden={copy === 1}>
+            {movies.map((movie) => (
+              <div key={`${movie.id}-${copy}`} className="mb-3 aspect-[2/3] w-full overflow-hidden rounded-md">
+                <PosterImage path={movie.poster} title={movie.title} year={movie.year} />
+              </div>
+            ))}
           </div>
         ))}
       </div>

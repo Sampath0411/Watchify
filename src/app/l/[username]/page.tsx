@@ -11,7 +11,11 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
   if (!list.found) {
     return { title: 'No one by that name', robots: { index: false, follow: false } };
   }
-  return { title: `${username}'s watchlist`, description: `${list.movies.length} films on ${list.name}'s watchlist.` };
+  return {
+    title: `${username}'s watchlist`,
+    description: `${list.movies.length} films on ${list.name}'s watchlist.`,
+    alternates: { canonical: `/l/${username}` },
+  };
 }
 
 export default async function WatchlistPage({ params }: { params: Promise<{ username: string }> }) {

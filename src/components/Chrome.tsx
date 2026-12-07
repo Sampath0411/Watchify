@@ -7,14 +7,6 @@ import { motion } from 'framer-motion';
 import { useStore } from '@/lib/store';
 import { TransitionLink } from './Transition';
 
-const links = [
-  { href: '/', label: 'Home' },
-  { href: '/browse', label: 'Browse' },
-  { href: '/me', label: 'My lists' },
-  { href: '/settings', label: 'Settings' },
-  { href: '/about', label: 'About' },
-];
-
 export function Nav() {
   const pathname = usePathname();
   const { profile, updateProfile, user } = useStore();
@@ -28,7 +20,13 @@ export function Nav() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const wrappedHref = `/w/${profile.username}`;
+  // Signed-out visitors have no card or lists yet — send them to sign in, never to /w/sam.
+  const meHref = user ? `/w/${profile.username}` : '/login';
+  const listsHref = user ? '/me' : '/login';
+  const navLinks = [
+    { href: '/browse', label: 'Browse' },
+    { href: listsHref, label: 'My lists' },
+  ];
 
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-[200] flex justify-center px-4 pt-4 md:pt-6">
@@ -43,11 +41,11 @@ export function Nav() {
           <span className="font-display text-[22px] font-normal tracking-[-0.04em] text-white">watchify<span className="text-grey-500">.</span></span>
         </TransitionLink>
         <div className="hidden items-center gap-1 md:flex">
-          {links.slice(1, 3).map((link) => {
+          {navLinks.map((link) => {
             const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
             return (
               <TransitionLink
-                key={link.href}
+                key={link.label}
                 href={link.href}
                 data-cursor="Go"
                 className={`relative rounded-pill px-4 py-2 text-[13px] font-medium transition-colors ${active ? 'text-black' : 'text-grey-300 hover:text-white'}`}
@@ -58,7 +56,7 @@ export function Nav() {
             );
           })}
         </div>
-        <TransitionLink href={wrappedHref} data-cursor="Wrapped" className="hidden rounded-pill px-4 py-2 text-[13px] font-medium text-grey-300 transition-colors hover:text-white md:block">
+        <TransitionLink href={meHref} data-cursor="Wrapped" className="hidden rounded-pill px-4 py-2 text-[13px] font-medium text-grey-300 transition-colors hover:text-white md:block">
           Wrapped
         </TransitionLink>
         <span className="mx-1 hidden h-5 w-px bg-white/15 md:block" />
@@ -72,7 +70,7 @@ export function Nav() {
           {profile.theme === 'dark' ? <Sun size={17} strokeWidth={1.5} /> : <Moon size={17} strokeWidth={1.5} />}
         </button>
         {user ? (
-          <TransitionLink href={wrappedHref} data-cursor="Profile" className="flex items-center gap-2">
+          <TransitionLink href={meHref} data-cursor="Profile" className="flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-pill border border-white/25 bg-white text-[13px] font-semibold text-black">{profile.avatar || profile.name[0]}</span>
           </TransitionLink>
         ) : (
@@ -83,16 +81,17 @@ export function Nav() {
   );
 }
 
-const mobileTabs = [
-  { href: '/', label: 'Home', Icon: Home },
-  { href: '/browse', label: 'Browse', Icon: Compass },
-  { href: '/me', label: 'Lists', Icon: List },
-];
-
 export function MobileTabs() {
   const pathname = usePathname();
-  const { profile } = useStore();
-  const tabs = [...mobileTabs, { href: `/w/${profile.username}`, label: 'Me', Icon: User }];
+  const { profile, user } = useStore();
+  const meHref = user ? `/w/${profile.username}` : '/login';
+  const listsHref = user ? '/me' : '/login';
+  const tabs = [
+    { href: '/', label: 'Home', Icon: Home },
+    { href: '/browse', label: 'Browse', Icon: Compass },
+    { href: listsHref, label: 'Lists', Icon: List },
+    { href: meHref, label: 'Me', Icon: User },
+  ];
 
   return (
     <nav className="show-mobile-only fixed inset-x-0 bottom-0 z-[200] flex justify-center px-4 pb-4">
