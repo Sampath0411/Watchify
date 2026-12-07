@@ -31,10 +31,21 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
   title: { default: 'Watchify — Seen it? Prove it.', template: '%s · Watchify' },
   description: 'A movie tracker where watched has to be earned. Pass a short quiz, build a list that means something, and let your friends call your bluff.',
+  applicationName: 'Watchify',
+  alternates: { canonical: '/' },
+  verification: { google: 'google7e3e360cec92e42e' },
+  robots: { index: true, follow: true },
   openGraph: {
     title: 'Watchify — Seen it? Prove it.',
     description: 'Your list. No lies. Pass the quiz to earn a watched mark, then share your wrapped card.',
     type: 'website',
+    siteName: 'Watchify',
+    url: '/',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Watchify — Seen it? Prove it.',
+    description: 'Your list. No lies. Pass the quiz to earn a watched mark.',
   },
 };
 

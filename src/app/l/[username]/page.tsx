@@ -3,7 +3,7 @@ import { WatchlistClient } from '@/components/WatchlistClient';
 import { Footer } from '@/components/Chrome';
 import { getWatchlist } from '@/lib/list-server';
 
-export const revalidate = 3600;
+export const revalidate = 0;
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
   const { username } = await params;

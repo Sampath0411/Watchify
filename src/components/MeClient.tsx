@@ -5,7 +5,7 @@ import { AnimatePresence, motion, Reorder } from 'framer-motion';
 import { ArrowRight, GripVertical, Heart, Share2 } from 'lucide-react';
 import type { Movie } from '@/lib/types';
 import { useStore } from '@/lib/store';
-import { MOVIE_BY_ID } from '@/lib/seed';
+import { useMovieResolver } from '@/lib/use-movie-resolver';
 import { PosterCard } from './PosterCard';
 import { PosterImage } from './PosterImage';
 import { TransitionLink } from './Transition';
@@ -21,25 +21,24 @@ const tabs: { id: Tab; label: string }[] = [
 export function MeClient({ allMovies }: { allMovies: Movie[] }) {
   const { profile, userMovies, reorderFavorites, hydrated } = useStore();
   const [tab, setTab] = useState<Tab>('watched');
-  const byId = useMemo(() => new Map(allMovies.map((movie) => [movie.id, movie])), [allMovies]);
-
-  const resolve = (id: number) => byId.get(id) ?? MOVIE_BY_ID.get(id);
+  const ids = useMemo(() => Object.keys(userMovies).map(Number), [userMovies]);
+  const byId = useMovieResolver(ids, allMovies);
 
   const watched = Object.values(userMovies)
     .filter((item) => item.status === 'watched')
     .sort((a, b) => (b.verifiedAt ?? '').localeCompare(a.verifiedAt ?? ''))
-    .map((item) => resolve(item.tmdbId))
+    .map((item) => byId.get(item.tmdbId))
     .filter((movie): movie is Movie => Boolean(movie));
 
   const watchlist = Object.values(userMovies)
     .filter((item) => item.status === 'watchlist')
-    .map((item) => resolve(item.tmdbId))
+    .map((item) => byId.get(item.tmdbId))
     .filter((movie): movie is Movie => Boolean(movie));
 
   const favorites = Object.values(userMovies)
     .filter((item) => item.isFavorite)
     .sort((a, b) => (a.favoriteRank ?? 99) - (b.favoriteRank ?? 99))
-    .map((item) => resolve(item.tmdbId))
+    .map((item) => byId.get(item.tmdbId))
     .filter((movie): movie is Movie => Boolean(movie));
 
   const hours = Math.round(watched.reduce((sum, movie) => sum + movie.runtime, 0) / 60);
@@ -55,9 +54,9 @@ export function MeClient({ allMovies }: { allMovies: Movie[] }) {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-5 rounded-pill border border-border px-6 py-3">
-            <span className="font-display text-2xl">{watched.length}</span><span className="label">Verified</span>
+            <span className="font-display text-2xl">{hydrated ? watched.length : '—'}</span><span className="label">Verified</span>
             <span className="h-4 w-px bg-border" />
-            <span className="font-display text-2xl">{hours}h</span><span className="label">Watched</span>
+            <span className="font-display text-2xl">{hydrated ? `${hours}h` : '—'}</span><span className="label">Watched</span>
           </div>
           <TransitionLink href={`/l/${profile.username}`} className="pill px-6 py-3" data-cursor="Share list">
             <Share2 size={16} /> Share watchlist

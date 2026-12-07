@@ -4,7 +4,7 @@ import { Footer } from '@/components/Chrome';
 import { MOVIES } from '@/lib/seed';
 import { trending } from '@/lib/tmdb';
 
-export const metadata: Metadata = { title: 'My lists' };
+export const metadata: Metadata = { title: 'My lists', robots: { index: false, follow: false } };
 export const revalidate = 3600;
 
 export default async function MePage() {

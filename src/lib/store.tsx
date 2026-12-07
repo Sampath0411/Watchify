@@ -3,7 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import type { Movie, MovieStatus, Profile, PublicChallenge, QuizAttempt, UserMovie, WrappedData } from './types';
-import { DEMO_PROFILES, MOVIE_BY_ID, wrappedFor, type DemoProfile } from './seed';
+import { DEMO_PROFILES, wrappedFor, type DemoProfile } from './seed';
+import { useMovieResolver } from './use-movie-resolver';
 import { supabase } from './supabase/client';
 
 const STORAGE_KEY = 'watchify:v1';
@@ -98,6 +99,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [remoteLoading, setRemoteLoading] = useState(false);
   const synced = useRef<string>(JSON.stringify(DEFAULT_STATE));
+  const pendingSync = useRef<{ snapshot: StoreState; previous: string; serialized: string } | null>(null);
+  const syncTimer = useRef<number | null>(null);
 
   const loadRemote = useCallback(async (current: User) => {
     if (!supabase) return;
@@ -223,86 +226,114 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.dataset.theme = state.profile.theme;
   }, [state.profile.theme]);
 
+  const runSync = useCallback(async () => {
+    const client = supabase;
+    const job = pendingSync.current;
+    pendingSync.current = null;
+    if (!client || !user) return;
+    if (!job) return;
+    const { snapshot, previous: previousJson, serialized } = job;
+    const previous = JSON.parse(previousJson || '{}') as Partial<StoreState>;
+
+    const { error: profileError } = await client.from('profiles').upsert({
+      id: user.id,
+      username: snapshot.profile.username,
+      name: snapshot.profile.name,
+      bio: snapshot.profile.bio,
+      avatar_url: snapshot.profile.avatar,
+      is_private: snapshot.profile.isPrivate,
+      extended_timer: snapshot.profile.extendedTimer,
+      timer_disabled: snapshot.profile.timerDisabled,
+      theme: snapshot.profile.theme,
+    });
+    if (profileError) return;
+
+    const before = previous.userMovies ?? {};
+    const removed = Object.keys(before).map(Number).filter((id) => !snapshot.userMovies[id]);
+    if (removed.length) await client.from('user_movies').delete().eq('user_id', user.id).in('tmdb_id', removed);
+
+    // Verification columns belong to the server. Only the user's own edits are sent.
+    const rows = Object.values(snapshot.userMovies).map((item) => ({
+      user_id: user.id,
+      tmdb_id: item.tmdbId,
+      status: item.status,
+      is_favorite: Boolean(item.isFavorite),
+      favorite_rank: item.favoriteRank ?? null,
+      updated_at: new Date().toISOString(),
+    }));
+    if (rows.length) {
+      const { error } = await client.from('user_movies').upsert(rows);
+      if (error) {
+        // One protected row should not block the rest of the list.
+        for (const row of rows) await client.from('user_movies').upsert(row);
+      }
+    }
+
+    const attemptIds = new Set((previous.attempts ?? []).map((attempt) => attempt.id));
+    const newAttempts = snapshot.attempts.filter((attempt) => !attemptIds.has(attempt.id));
+    if (newAttempts.length) {
+      await client.from('quiz_attempts').upsert(newAttempts.map((attempt) => ({
+        id: attempt.id,
+        user_id: user.id,
+        tmdb_id: attempt.tmdbId,
+        question_ids: attempt.questionIds,
+        score: attempt.score,
+        passed: attempt.passed,
+        created_at: attempt.createdAt,
+      })), { onConflict: 'id', ignoreDuplicates: true });
+    }
+
+    const challengeIds = new Set((previous.challenges ?? []).map((challenge) => challenge.id));
+    const newChallenges = snapshot.challenges.filter((challenge) => !challengeIds.has(challenge.id));
+    if (newChallenges.length) {
+      const owners = [...new Set(newChallenges.map((challenge) => challenge.owner))];
+      const ownerRows = await client.from('profiles').select('id, username').in('username', owners);
+      const ownerIds = new Map(((ownerRows.data ?? []) as Row[]).map((row) => [String(row.username), String(row.id)]));
+      const insertable = newChallenges
+        .filter((challenge) => ownerIds.has(challenge.owner))
+        .map((challenge) => ({
+          id: challenge.id,
+          owner_id: ownerIds.get(challenge.owner),
+          challenger_id: user.id,
+          tmdb_id: challenge.tmdbId,
+          passed: challenge.passed,
+          created_at: challenge.createdAt,
+        }));
+      if (insertable.length) await client.from('challenges').upsert(insertable, { onConflict: 'id', ignoreDuplicates: true });
+    }
+
+    const reported = new Set(previous.reports ?? []);
+    const newReports = snapshot.reports.filter((id) => !reported.has(id));
+    if (newReports.length) {
+      await client.from('question_reports').upsert(newReports.map((questionId) => ({
+        question_id: questionId,
+        user_id: user.id,
+      })));
+    }
+
+    synced.current = serialized;
+  }, [user]);
+
   useEffect(() => {
     if (!supabase || !user || !authReady || remoteLoading || !hydrated) return;
-    const client = supabase;
     const serialized = JSON.stringify(state);
     if (serialized === synced.current) return;
-    const timer = window.setTimeout(async () => {
-      const previous = JSON.parse(synced.current || '{}') as Partial<StoreState>;
-      try {
-        await client.from('profiles').upsert({
-          id: user.id,
-          username: state.profile.username,
-          name: state.profile.name,
-          bio: state.profile.bio,
-          avatar_url: state.profile.avatar,
-          is_private: state.profile.isPrivate,
-          extended_timer: state.profile.extendedTimer,
-          timer_disabled: state.profile.timerDisabled,
-          theme: state.profile.theme,
-        });
+    pendingSync.current = { snapshot: state, previous: synced.current, serialized };
+    if (syncTimer.current) window.clearTimeout(syncTimer.current);
+    syncTimer.current = window.setTimeout(() => {
+      syncTimer.current = null;
+      void runSync();
+    }, 250);
+  }, [state, user, authReady, remoteLoading, hydrated, runSync]);
 
-        const before = previous.userMovies ?? {};
-        const removed = Object.keys(before).map(Number).filter((id) => !state.userMovies[id]);
-        if (removed.length) await client.from('user_movies').delete().eq('user_id', user.id).in('tmdb_id', removed);
-        const rows = Object.values(state.userMovies).map((item) => ({
-          user_id: user.id,
-          tmdb_id: item.tmdbId,
-          status: item.status,
-          verified_at: item.verifiedAt ?? null,
-          is_favorite: Boolean(item.isFavorite),
-          favorite_rank: item.favoriteRank ?? null,
-          updated_at: new Date().toISOString(),
-        }));
-        if (rows.length) await client.from('user_movies').upsert(rows);
-
-        const attemptIds = new Set((previous.attempts ?? []).map((attempt) => attempt.id));
-        const newAttempts = state.attempts.filter((attempt) => !attemptIds.has(attempt.id));
-        if (newAttempts.length) {
-          await client.from('quiz_attempts').insert(newAttempts.map((attempt) => ({
-            id: attempt.id,
-            user_id: user.id,
-            tmdb_id: attempt.tmdbId,
-            question_ids: attempt.questionIds,
-            score: attempt.score,
-            passed: attempt.passed,
-            created_at: attempt.createdAt,
-          })));
-        }
-
-        const challengeIds = new Set((previous.challenges ?? []).map((challenge) => challenge.id));
-        const newChallenges = state.challenges.filter((challenge) => !challengeIds.has(challenge.id));
-        if (newChallenges.length) {
-          const owners = [...new Set(newChallenges.map((challenge) => challenge.owner))];
-          const ownerRows = await client.from('profiles').select('id, username').in('username', owners);
-          const ownerIds = new Map(((ownerRows.data ?? []) as Row[]).map((row) => [String(row.username), String(row.id)]));
-          const insertable = newChallenges
-            .filter((challenge) => ownerIds.has(challenge.owner))
-            .map((challenge) => ({
-              id: challenge.id,
-              owner_id: ownerIds.get(challenge.owner),
-              challenger_id: user.id,
-              tmdb_id: challenge.tmdbId,
-              passed: challenge.passed,
-              created_at: challenge.createdAt,
-            }));
-          if (insertable.length) await client.from('challenges').insert(insertable);
-        }
-
-        const reported = new Set(previous.reports ?? []);
-        const newReports = state.reports.filter((id) => !reported.has(id));
-        if (newReports.length) {
-          await client.from('question_reports').upsert(newReports.map((questionId) => ({
-            question_id: questionId,
-            user_id: user.id,
-          })));
-        }
-        synced.current = serialized;
-      } catch { /* offline: local state still works */ }
-    }, 150);
-    return () => window.clearTimeout(timer);
-  }, [state, user, authReady, remoteLoading, hydrated]);
+  // Leaving the page mid-debounce used to drop the edit; flush it instead.
+  useEffect(() => () => {
+    if (syncTimer.current) {
+      window.clearTimeout(syncTimer.current);
+      syncTimer.current = null;
+      void runSync();
+    }
+  }, [runSync]);
 
   const setStatus = useCallback((tmdbId: number, status: MovieStatus) => {
     setState((prev) => {
@@ -367,8 +398,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const reset = useCallback(() => {
-    setState({ ...DEFAULT_STATE, userMovies: initialMovies() });
-  }, []);
+    // Signed in, "reset" must never push demo films into the real account.
+    setState((prev) => (user
+      ? { profile: prev.profile, userMovies: {}, attempts: [], challenges: [], reports: [] }
+      : { ...DEFAULT_STATE, userMovies: initialMovies() }));
+  }, [user]);
 
   const signOut = useCallback(async () => {
     if (!supabase) return;
@@ -396,36 +430,20 @@ export function useStore() {
 
 export function useWrapped(): WrappedData {
   const { profile, userMovies } = useStore();
-  const watchedIds = useMemo(() => Object.values(userMovies)
-    .filter((item) => item.status === 'watched')
-    .sort((a, b) => (a.verifiedAt ?? '').localeCompare(b.verifiedAt ?? ''))
-    .map((item) => item.tmdbId), [userMovies]);
-  const [extraMovies, setExtraMovies] = useState<Record<number, Movie>>({});
-
-  useEffect(() => {
-    let cancelled = false;
-    watchedIds.forEach((id) => {
-      if (MOVIE_BY_ID.has(id) || extraMovies[id]) return;
-      fetch(`/api/movies/${id}`)
-        .then((response) => response.ok ? response.json() : null)
-        .then((movie: Movie | null) => {
-          if (movie && !cancelled) setExtraMovies((prev) => prev[id] ? prev : { ...prev, [id]: movie });
-        })
-        .catch(() => undefined);
-    });
-    return () => { cancelled = true; };
-  }, [watchedIds, extraMovies]);
+  const watched = useMemo(() => Object.values(userMovies)
+    .filter((item) => item.status === 'watched' && Boolean(item.verifiedAt))
+    .sort((a, b) => (a.verifiedAt ?? '').localeCompare(b.verifiedAt ?? '')), [userMovies]);
+  const watchedIds = useMemo(() => watched.map((item) => item.tmdbId), [watched]);
+  const movieById = useMovieResolver(watchedIds);
 
   return useMemo(() => {
-    const map = new Map<number, Movie>(MOVIE_BY_ID);
-    Object.entries(extraMovies).forEach(([id, movie]) => map.set(Number(id), movie));
     const favorites = Object.values(userMovies)
       .filter((item) => item.isFavorite)
       .sort((a, b) => (a.favoriteRank ?? 99) - (b.favoriteRank ?? 99))
       .map((item) => item.tmdbId);
     const demoProfile: DemoProfile = { ...demo, username: profile.username, name: profile.name, verified: watchedIds, favorites };
-    return wrappedFor(demoProfile, map);
-  }, [profile, userMovies, watchedIds, extraMovies]);
+    return wrappedFor(demoProfile, movieById);
+  }, [profile, userMovies, watchedIds, movieById]);
 }
 
 export function statusFor(userMovies: Record<number, UserMovie>, tmdbId: number): MovieStatus {

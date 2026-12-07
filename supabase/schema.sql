@@ -131,21 +131,25 @@ create policy "lists readable when public or own" on public.user_movies for sele
     or exists (select 1 from public.profiles p where p.id = user_movies.user_id and p.is_private = false)
   );
 
-drop policy if exists "lists self write" on public.user_movies;
+drop policy if exists "lists self insert" on public.user_movies;
+drop policy if exists "lists self update" on public.user_movies;
+drop policy if exists "lists self delete" on public.user_movies;
+
+-- A user may only create watchlist rows. "watched" is written by verify_movie after a pass.
 create policy "lists self insert" on public.user_movies for insert
-  with check (auth.uid() = user_id and verified_at is null and verified_by_quiz = false);
+  with check (
+    auth.uid() = user_id
+    and status = 'watchlist'
+    and verified_at is null
+    and verified_by_quiz = false
+  );
 
 create policy "lists self update" on public.user_movies for update
   using (auth.uid() = user_id)
-  with check (
-    auth.uid() = user_id and (
-      (verified_by_quiz = false and verified_at is null)
-      or verified_by_quiz = true
-    )
-  );
+  with check (auth.uid() = user_id);
 
 create policy "lists self delete" on public.user_movies for delete
-  using (auth.uid() = user_id and verified_by_quiz = false);
+  using (auth.uid() = user_id);
 
 drop policy if exists "attempts self" on public.quiz_attempts;
 create policy "attempts self" on public.quiz_attempts for all
@@ -175,11 +179,15 @@ $$;
 revoke all on function public.verify_movie(integer) from public;
 grant execute on function public.verify_movie(integer) to authenticated;
 
--- The browser can edit watchlist/favorites but not flip verification flags.
+-- The browser can edit watchlist/favorites but not the verification columns.
 create or replace function public.guard_verification()
 returns trigger language plpgsql as $$
 begin
-  if current_user = 'authenticated' and new.verified_by_quiz is distinct from old.verified_by_quiz then
+  if current_user = 'authenticated' and (
+    new.verified_at is distinct from old.verified_at
+    or new.verified_by_quiz is distinct from old.verified_by_quiz
+    or (new.status is distinct from old.status and new.status = 'watched' and new.verified_by_quiz = false)
+  ) then
     raise exception 'verification fields are server-only';
   end if;
   return new;

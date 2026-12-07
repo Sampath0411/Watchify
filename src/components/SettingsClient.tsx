@@ -159,9 +159,13 @@ export function SettingsClient() {
           className="pill mt-6"
           data-cursor="Reset"
         >
-          <RotateCcw size={15} /> Reset demo data
+          <RotateCcw size={15} /> {user ? 'Clear my lists' : 'Reset demo data'}
         </button>
-        <p className="mt-3 text-[12px] text-grey-500">Puts the sample lists back. Useful for seeing the new-user flow.</p>
+        <p className="mt-3 text-[12px] text-grey-500">
+          {user
+            ? 'Removes every film from your account. Your profile, name and settings stay.'
+            : 'Puts the sample lists back. Useful for seeing the new-user flow.'}
+        </p>
       </section>
 
       {saved && (
