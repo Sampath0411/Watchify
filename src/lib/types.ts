@@ -23,6 +23,16 @@ export interface Movie {
   cast: CastMember[];
   tagline: string;
   trailerKey?: string;
+  /** TMDB treats movies and TV separately; series carry 'tv'. */
+  mediaType?: 'movie' | 'tv';
+}
+
+export function detailPath(movie: Pick<Movie, 'id' | 'mediaType'>): string {
+  return movie.mediaType === 'tv' ? `/movie/${movie.id}?type=tv` : `/movie/${movie.id}`;
+}
+
+export function quizPath(movie: Pick<Movie, 'id' | 'mediaType'>): string {
+  return movie.mediaType === 'tv' ? `/quiz/${movie.id}?type=tv` : `/quiz/${movie.id}`;
 }
 
 export interface Question {

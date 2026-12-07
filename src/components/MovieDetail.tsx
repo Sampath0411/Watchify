@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Bookmark, Check, Clock3, Heart, Play, ShieldCheck, Trophy } from '@keyline-icons/react';
-import type { Movie } from '@/lib/types';
+import { quizPath, type Movie } from '@/lib/types';
 import { useStore } from '@/lib/store';
 import { PosterImage } from './PosterImage';
 import { ImdbBadge } from './ImdbBadge';
@@ -81,9 +81,9 @@ export function MovieDetail({ movie, related }: { movie: Movie; related: Movie[]
         ← Back to browse
       </TransitionLink>
 
-      <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(280px,420px)_1fr] lg:gap-20">
+      <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(280px,420px)_minmax(0,1fr)] lg:gap-20">
         <motion.div
-          className="lg:sticky lg:top-32 lg:self-start"
+          className="w-full min-w-0 lg:sticky lg:top-32 lg:self-start"
           initial={{ opacity: 0, y: 30, rotate: -2 }}
           animate={{ opacity: 1, y: 0, rotate: 0 }}
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
@@ -100,7 +100,7 @@ export function MovieDetail({ movie, related }: { movie: Movie; related: Movie[]
           </div>
         </motion.div>
 
-        <div>
+        <div className="min-w-0">
           <motion.h1
             className="max-w-3xl font-display text-[clamp(48px,8vw,100px)] leading-[0.92] tracking-[-0.045em]"
             initial={{ opacity: 0, y: 20 }}
@@ -114,7 +114,7 @@ export function MovieDetail({ movie, related }: { movie: Movie; related: Movie[]
 
           <div className="mt-6 flex flex-wrap gap-2">
             {movie.genres.map((genre) => (
-              <TransitionLink key={genre} href={`/browse?genre=${encodeURIComponent(genre)}`} className="label rounded-pill border border-border px-4 py-2 transition-colors hover:border-white">
+              <TransitionLink key={genre} href={`/browse?genre=${encodeURIComponent(genre)}`} className="label inline-flex min-h-[44px] items-center rounded-pill border border-border px-4 py-2 transition-colors hover:border-white">
                 {genre}
               </TransitionLink>
             ))}
@@ -170,7 +170,7 @@ export function MovieDetail({ movie, related }: { movie: Movie; related: Movie[]
             ) : mounted && onCooldown && hydrated ? (
               <Cooldown until={cooldownUntil} />
             ) : (
-              <TransitionLink href={user ? `/quiz/${movie.id}` : `/login?next=${encodeURIComponent(`/quiz/${movie.id}`)}`} className="pill pill-primary justify-start px-6 py-4 text-[15px]" data-cursor="Prove it">
+              <TransitionLink href={user ? quizPath(movie) : `/login?next=${encodeURIComponent(quizPath(movie))}`} className="pill pill-primary justify-start px-6 py-4 text-[15px]" data-cursor="Prove it">
                 <Check size={17} strokeWidth={2} />
                 {user ? 'I’ve watched this — take the quiz' : 'Sign in to take the quiz'}
                 <ArrowRight size={16} className="ml-auto" />

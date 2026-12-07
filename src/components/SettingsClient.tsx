@@ -169,7 +169,7 @@ export function SettingsClient() {
               key={option.id}
               type="button"
               onClick={() => { option.apply(); flash(); }}
-              className={`relative flex items-center gap-2 rounded-pill px-5 py-3 text-[13px] ${timerMode === option.id ? 'text-black' : 'text-grey-300 hover:text-text'}`}
+              className={`relative flex min-h-[44px] items-center gap-2 rounded-pill px-5 py-3 text-[13px] ${timerMode === option.id ? 'text-black' : 'text-grey-300 hover:text-text'}`}
             >
               {timerMode === option.id && <motion.span layoutId="timer-mode" className="absolute inset-0 -z-10 rounded-pill bg-white" />}
               <Timer size={14} /> {option.label}

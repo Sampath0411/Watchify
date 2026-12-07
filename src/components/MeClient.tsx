@@ -95,7 +95,7 @@ export function MeClient({ allMovies }: { allMovies: Movie[] }) {
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`relative flex items-center gap-2 rounded-pill px-5 py-3 text-[13px] font-medium transition-colors ${active ? 'text-black' : 'text-grey-300 hover:text-text'}`}
+                className={`relative flex min-h-[44px] items-center gap-2 rounded-pill px-5 py-3 text-[13px] font-medium transition-colors ${active ? 'text-black' : 'text-grey-300 hover:text-text'}`}
                 data-cursor="Switch"
               >
                 {active && <motion.span layoutId="me-tab" className="absolute inset-0 -z-10 rounded-pill bg-white" transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} />}

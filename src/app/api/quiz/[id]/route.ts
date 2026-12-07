@@ -38,7 +38,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: 'Sign in required' }, { status: 401 });
   }
   const { id } = await params;
-  const movie = await getMovie(Number(id));
+  const type = new URL(request.url).searchParams.get('type') === 'tv' ? 'tv' : 'movie';
+  const movie = await getMovie(Number(id), type);
   if (!movie) return NextResponse.json({ error: 'Movie not found' }, { status: 404 });
 
   const exclude = (new URL(request.url).searchParams.get('exclude') ?? '').split(',').filter(Boolean);

@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { Bookmark, Check, Heart, Plus } from '@keyline-icons/react';
-import type { Movie } from '@/lib/types';
+import { detailPath, quizPath, type Movie } from '@/lib/types';
 import { useStore } from '@/lib/store';
 import { PosterImage } from './PosterImage';
 import { ImdbBadge } from './ImdbBadge';
@@ -55,7 +55,7 @@ export function PosterCard({
     event.preventDefault();
     event.stopPropagation();
     if (!user) {
-      navigate(`/login?next=${encodeURIComponent(`/movie/${movie.id}`)}`);
+      navigate(`/login?next=${encodeURIComponent(detailPath(movie))}`);
       return;
     }
     const rect = ref.current?.getBoundingClientRect();
@@ -83,11 +83,11 @@ export function PosterCard({
         onPointerMove={onMove}
         onPointerEnter={() => setHovered(true)}
         onPointerLeave={() => { setHovered(false); mx.set(0); my.set(0); }}
-        onClick={() => navigate(`/movie/${movie.id}`)}
+        onClick={() => navigate(detailPath(movie))}
         data-cursor="Open"
         role="link"
         tabIndex={0}
-        onKeyDown={(event) => { if (event.key === 'Enter') navigate(`/movie/${movie.id}`); }}
+        onKeyDown={(event) => { if (event.key === 'Enter') navigate(detailPath(movie)); }}
       >
         {status === 'watched' && (
           <motion.span
@@ -150,7 +150,7 @@ export function PosterCard({
               </button>
             ) : (
               <TransitionLink
-                href={user ? `/quiz/${movie.id}` : `/login?next=${encodeURIComponent(`/quiz/${movie.id}`)}`}
+                href={user ? quizPath(movie) : `/login?next=${encodeURIComponent(quizPath(movie))}`}
                 aria-label={user ? 'Take the proof quiz' : 'Sign in to take the proof quiz'}
                 className="flex h-9 w-9 items-center justify-center rounded-pill bg-white text-black transition-transform hover:scale-110 active:scale-95"
                 data-cursor="Prove it"
@@ -185,10 +185,10 @@ export function PosterCard({
       </motion.div>
 
       <div className="mt-3 px-0.5">
-        <TransitionLink href={`/movie/${movie.id}`} className="block">
+        <TransitionLink href={detailPath(movie)} className="block">
           <p className="truncate text-[13px] font-medium leading-tight text-text">{movie.title}</p>
         </TransitionLink>
-        <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-grey-500">{movie.year} · {movie.genres.slice(0, 2).join(' / ') || 'Film'}</p>
+        <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-grey-500">{movie.year} · {movie.genres.slice(0, 2).join(' / ') || 'Film'}{movie.mediaType === 'tv' ? ' · TV' : ''}</p>
       </div>
 
       {flying && (

@@ -7,19 +7,21 @@ import { MOVIES } from '@/lib/seed';
 
 export const revalidate = 3600;
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ type?: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const movie = await getMovie(Number(id));
+  const type = (await searchParams).type === 'tv' ? 'tv' : 'movie';
+  const movie = await getMovie(Number(id), type);
   return {
     title: movie?.title ?? 'Movie',
     description: movie?.overview,
-    ...(movie ? { alternates: { canonical: `/movie/${id}` } } : {}),
+    ...(movie ? { alternates: { canonical: type === 'tv' ? `/movie/${id}?type=tv` : `/movie/${id}` } } : {}),
   };
 }
 
-export default async function MoviePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function MoviePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ type?: string }> }) {
   const { id } = await params;
-  const movie = await getMovie(Number(id));
+  const type = (await searchParams).type === 'tv' ? 'tv' : 'movie';
+  const movie = await getMovie(Number(id), type);
   if (!movie) notFound();
   const related = MOVIES.filter((item) => item.id !== movie.id && item.genres.some((genre) => movie.genres.includes(genre))).slice(0, 8);
   return (

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Clock3, ShieldAlert } from '@keyline-icons/react';
-import type { Movie } from '@/lib/types';
+import { detailPath, quizPath, type Movie } from '@/lib/types';
 import { QuizEngine, type LiveQuestion } from '@/components/QuizEngine';
 import { useStore } from '@/lib/store';
 import { PosterImage } from '@/components/PosterImage';
@@ -33,7 +33,7 @@ function CooldownGate({ until, movie }: { until: number; movie: Movie }) {
       <div className="mt-7 flex items-center gap-2 rounded-pill border border-border px-6 py-3 font-mono text-lg">
         <Clock3 size={17} strokeWidth={1.5} /> {label}
       </div>
-      <TransitionLink href={`/movie/${movie.id}`} className="pill mt-8">Back to the movie</TransitionLink>
+      <TransitionLink href={detailPath(movie)} className="pill mt-8">Back to the movie</TransitionLink>
     </div>
   );
 }
@@ -64,6 +64,7 @@ export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
     setBeginError('');
     try {
       const params = new URLSearchParams({ exclude: (last?.questionIds ?? []).join(',') });
+      if (movie.mediaType === 'tv') params.set('type', 'tv');
       const response = await fetch(`/api/quiz/${movie.id}?${params}`);
       if (!response.ok) throw new Error('Quiz could not be loaded');
       const data = await response.json() as { attemptId: string; questions: LiveQuestion[] };
@@ -103,10 +104,10 @@ export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
         <p className="mt-4 text-grey-300">
           Passing this quiz is what puts {movie.title} on your Watched list — and that only counts once it’s saved to your account.
         </p>
-        <TransitionLink href={`/login?next=${encodeURIComponent(`/quiz/${movie.id}`)}`} className="pill pill-primary mt-8 px-8 py-4 text-[15px]">
+        <TransitionLink href={`/login?next=${encodeURIComponent(quizPath(movie))}`} className="pill pill-primary mt-8 px-8 py-4 text-[15px]">
           Sign in to take the quiz
         </TransitionLink>
-        <TransitionLink href={`/movie/${movie.id}`} className="mt-4 text-[13px] text-grey-500 underline decoration-grey-500/50 underline-offset-4 hover:text-text">
+        <TransitionLink href={detailPath(movie)} className="mt-4 text-[13px] text-grey-500 underline decoration-grey-500/50 underline-offset-4 hover:text-text">
           Back to the movie
         </TransitionLink>
       </div>

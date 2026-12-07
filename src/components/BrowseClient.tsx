@@ -36,7 +36,7 @@ function ChipRow({
             key={option}
             type="button"
             onClick={() => onChange(active ? undefined : option)}
-            className={`relative rounded-pill px-4 py-2 text-[13px] transition-colors ${active ? 'text-black' : 'text-grey-300 hover:text-white'}`}
+            className={`relative inline-flex min-h-[44px] items-center rounded-pill px-4 py-2 text-[13px] transition-colors ${active ? 'text-black' : 'text-grey-300 hover:text-white'}`}
             data-cursor="Filter"
           >
             {active && <motion.span layoutId={`chip-${label}`} className="absolute inset-0 -z-10 rounded-pill bg-white" transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} />}
@@ -120,7 +120,7 @@ export function BrowseClient({
       const result: BrowseResponse = await response.json();
       setData((prev) => ({
         ...result,
-        results: Array.from(new Map([...prev.results, ...result.results].map((movie) => [movie.id, movie])).values()),
+        results: Array.from(new Map([...prev.results, ...result.results].map((movie) => [`${movie.mediaType ?? 'movie'}:${movie.id}`, movie])).values()),
       }));
     } catch {
       setFetchError(true);
@@ -142,7 +142,7 @@ export function BrowseClient({
   // filtering or searching, and its films are excluded from the grid otherwise.
   const featured = MOVIES.filter((movie) => FEATURED_IDS.includes(movie.id));
   const featuredIds = new Set(featured.map((movie) => movie.id));
-  const uniqueResults = Array.from(new Map(data.results.map((movie: Movie) => [movie.id, movie])).values());
+  const uniqueResults = Array.from(new Map(data.results.map((movie: Movie) => [`${movie.mediaType ?? 'movie'}:${movie.id}`, movie])).values());
   const results = hasFilters ? uniqueResults : uniqueResults.filter((movie: Movie) => !featuredIds.has(movie.id));
 
   return (
@@ -268,7 +268,7 @@ export function BrowseClient({
       ) : (
         <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 md:gap-x-5">
           {results.map((movie: Movie, index: number) => (
-            <div key={movie.id} className={index % 7 === 3 ? 'md:mt-10' : index % 7 === 5 ? 'md:mt-5' : ''}>
+            <div key={`${movie.mediaType ?? 'movie'}:${movie.id}`} className={index % 7 === 3 ? 'md:mt-10' : index % 7 === 5 ? 'md:mt-5' : ''}>
               <PosterCard movie={movie} index={index} />
             </div>
           ))}

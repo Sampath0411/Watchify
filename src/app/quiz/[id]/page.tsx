@@ -11,11 +11,11 @@ export default async function QuizPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ challenge?: string }>;
+  searchParams: Promise<{ challenge?: string; type?: string }>;
 }) {
   const { id } = await params;
-  const { challenge } = await searchParams;
-  const movie = await getMovie(Number(id));
+  const { challenge, type } = await searchParams;
+  const movie = await getMovie(Number(id), type === 'tv' ? 'tv' : 'movie');
   if (!movie) notFound();
   return <QuizClient movie={movie} owner={challenge} />;
 }

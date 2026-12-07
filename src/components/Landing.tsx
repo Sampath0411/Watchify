@@ -22,10 +22,10 @@ function Loader() {
     let frame = 0;
     const start = performance.now();
     const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / 1250);
+      const progress = Math.min(1, (now - start) / 800);
       setCount(Math.round(100 * (1 - Math.pow(1 - progress, 3))));
       if (progress < 1) frame = requestAnimationFrame(tick);
-      else window.setTimeout(() => setDone(true), 180);
+      else window.setTimeout(() => setDone(true), 120);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
@@ -35,9 +35,9 @@ function Loader() {
     <AnimatePresence>
       {!done && (
         <motion.div
-          className="fixed inset-0 z-[10000] flex items-center justify-center bg-black text-white"
+          className="pointer-events-none fixed inset-0 z-[10000] flex items-center justify-center bg-black text-white"
           exit={{ clipPath: 'circle(150% at 50% 50%)' }}
-          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
         >
           <motion.div
             className="absolute left-1/2 top-1/2 -z-0 aspect-square w-[150vmax] rounded-full bg-white"

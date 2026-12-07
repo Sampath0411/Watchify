@@ -84,7 +84,7 @@ export function QuizEngine({
     setSelected(position);
     setServerError('');
     try {
-      const response = await fetch(`/api/quiz/${movie.id}`, {
+      const response = await fetch(`/api/quiz/${movie.id}${movie.mediaType === 'tv' ? '?type=tv' : ''}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'answer', attemptId, questionId: question.id, token: question.token, selected: position }),
@@ -135,7 +135,7 @@ export function QuizEngine({
     let cancelled = false;
     (async () => {
       try {
-        const response = await fetch(`/api/quiz/${movie.id}`, {
+        const response = await fetch(`/api/quiz/${movie.id}${movie.mediaType === 'tv' ? '?type=tv' : ''}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'finish', attemptId, answers }),

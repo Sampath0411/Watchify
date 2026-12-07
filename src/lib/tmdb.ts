@@ -43,9 +43,13 @@ async function genres(): Promise<Map<number, string>> {
 
 type TmdbResult = {
   id: number;
-  title: string;
+  title?: string;
+  name?: string;
+  media_type?: string;
   release_date?: string;
+  first_air_date?: string;
   runtime?: number;
+  episode_run_time?: number[];
   genre_ids?: number[];
   genres?: { id: number; name: string }[];
   original_language?: string;
@@ -54,22 +58,42 @@ type TmdbResult = {
   overview?: string;
   vote_average?: number;
   external_ids?: { imdb_id?: string };
+  created_by?: { name: string }[];
+};
+
+const TV_GENRE_IDS: Record<number, string> = {
+  10759: 'Action', 16: 'Animation', 35: 'Comedy', 80: 'Crime', 99: 'Documentary', 18: 'Drama',
+  10751: 'Family', 10762: 'Family', 9648: 'Mystery', 10763: 'Documentary', 10764: 'Drama',
+  10765: 'Science Fiction', 10766: 'Drama', 10767: 'Drama', 10768: 'War', 37: 'Western',
+};
+const TV_GENRE_ALIASES: Record<string, string> = {
+  'Action & Adventure': 'Action',
+  'Sci-Fi & Fantasy': 'Science Fiction',
+  'War & Politics': 'War',
+  Soap: 'Drama',
+  Talk: 'Drama',
+  Reality: 'Drama',
+  News: 'Documentary',
+  Kids: 'Family',
 };
 
 async function mapResult(result: TmdbResult, genresMap: Map<number, string>, runtime?: number): Promise<Movie> {
-  const year = Number(result.release_date?.slice(0, 4)) || 0;
+  const year = Number((result.release_date ?? result.first_air_date)?.slice(0, 4)) || 0;
   const mapped = imdbForTmdb(result.id);
   const imdbId = result.external_ids?.imdb_id ?? mapped.imdbId;
   const imdb = imdbRating(imdbId);
   // List endpoints send genre_ids; the detail endpoint sends full genre objects instead.
   const namedGenres = result.genre_ids?.length
-    ? result.genre_ids.map((id) => genresMap.get(id)).filter((g): g is string => Boolean(g))
-    : (result.genres ?? []).map((genre) => genre.name);
+    ? result.genre_ids
+      .map((id) => (result.media_type === 'tv' ? TV_GENRE_IDS[id] : genresMap.get(id)))
+      .filter((g): g is string => Boolean(g))
+    : (result.genres ?? []).map((genre) => TV_GENRE_ALIASES[genre.name] ?? genre.name);
   return {
     id: result.id,
-    title: result.title,
+    title: result.title ?? result.name ?? '',
     year,
-    runtime: runtime || result.runtime || 0,
+    runtime: runtime || result.runtime || result.episode_run_time?.[0] || 0,
+    mediaType: result.media_type === 'tv' ? 'tv' : undefined,
     imdbId,
     imdbRating: imdb?.rating ?? mapped.rating,
     imdbVotes: imdb?.votes ?? mapped.votes,
@@ -126,15 +150,15 @@ export async function browseMovies(params: BrowseParams): Promise<BrowseResponse
   const genresMap = await genres();
 
   if (params.query) {
-    const data = await tmdb<{ results: TmdbResult[]; total_pages: number; total_results: number }>('/search/movie', {
+    // Multi-search so TV series (e.g. "All of Us Are Dead") show up alongside films.
+    const data = await tmdb<{ results: TmdbResult[]; total_pages: number; total_results: number }>('/search/multi', {
       query: params.query,
       page,
       include_adult: 'false',
-      append_to_response: 'external_ids',
     });
     if (data) {
       const mapped = await Promise.all(data.results
-        .filter((result) => result.poster_path)
+        .filter((result) => result.poster_path && (result.media_type === 'movie' || result.media_type === 'tv'))
         .map((result) => mapResult(result, genresMap)));
       const results = await Promise.all(mapped.map(withImdbRating));
       return { results, page, totalPages: data.total_pages, totalResults: data.total_results, source: 'tmdb' };
@@ -200,14 +224,17 @@ type Videos = {
   results: { key: string; site: string; type: string; official?: boolean }[];
 };
 
-export async function getMovie(id: number): Promise<Movie | null> {
+export async function getMovie(id: number, type: 'movie' | 'tv' = 'movie'): Promise<Movie | null> {
   const genresMap = await genres();
-  const data = await tmdb<TmdbResult & { tagline?: string; credits?: Credits; videos?: Videos }>(`/movie/${id}`, {
+  const data = await tmdb<TmdbResult & { tagline?: string; credits?: Credits; videos?: Videos }>(`/${type}/${id}`, {
     append_to_response: 'credits,external_ids,videos',
   });
   if (data) {
     const movie = await mapResult(data, genresMap, data.runtime);
-    movie.director = data.credits?.crew.find((person) => person.job === 'Director')?.name ?? '';
+    movie.mediaType = type === 'tv' ? 'tv' : undefined;
+    movie.director = type === 'tv'
+      ? (data.created_by?.[0]?.name ?? '')
+      : (data.credits?.crew.find((person) => person.job === 'Director')?.name ?? '');
     movie.tagline = data.tagline ?? '';
     movie.cast = (data.credits?.cast ?? []).slice(0, 12).map((person) => ({
       name: person.name,
@@ -222,7 +249,7 @@ export async function getMovie(id: number): Promise<Movie | null> {
     movie.trailerKey = trailer?.key;
     return movie;
   }
-  return MOVIE_BY_ID.get(id) ?? null;
+  return type === 'movie' ? MOVIE_BY_ID.get(id) ?? null : null;
 }
 
 export function poster(path: string, size: 'w342' | 'w780' | 'original' = 'w342') {
