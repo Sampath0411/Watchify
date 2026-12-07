@@ -92,21 +92,46 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(620px 420px at 15% 8%, rgba(255, 255, 255, 0.11), transparent 62%),
-    radial-gradient(720px 520px at 85% 18%, rgba(255, 255, 255, 0.07), transparent 62%),
-    radial-gradient(860px 620px at 50% 92%, rgba(255, 255, 255, 0.05), transparent 62%);
-  animation: bgDrift 26s ease-in-out infinite alternate;
-  will-change: transform;
+    radial-gradient(640px 440px at 12% 6%, rgba(255, 255, 255, 0.17), transparent 62%),
+    radial-gradient(760px 540px at 88% 16%, rgba(255, 255, 255, 0.11), transparent 62%),
+    radial-gradient(900px 640px at 48% 94%, rgba(255, 255, 255, 0.08), transparent 62%),
+    radial-gradient(420px 320px at 70% 65%, rgba(255, 255, 255, 0.06), transparent 60%);
+  animation: bgDrift 18s ease-in-out infinite alternate;
+  will-change: transform, opacity;
 }
 [data-theme='light'] body::before {
   background:
-    radial-gradient(620px 420px at 15% 8%, rgba(0, 0, 0, 0.06), transparent 62%),
-    radial-gradient(720px 520px at 85% 18%, rgba(0, 0, 0, 0.045), transparent 62%),
-    radial-gradient(860px 620px at 50% 92%, rgba(0, 0, 0, 0.035), transparent 62%);
+    radial-gradient(640px 440px at 12% 6%, rgba(0, 0, 0, 0.09), transparent 62%),
+    radial-gradient(760px 540px at 88% 16%, rgba(0, 0, 0, 0.06), transparent 62%),
+    radial-gradient(900px 640px at 48% 94%, rgba(0, 0, 0, 0.045), transparent 62%),
+    radial-gradient(420px 320px at 70% 65%, rgba(0, 0, 0, 0.04), transparent 60%);
 }
 @keyframes bgDrift {
-  from { transform: translate3d(-2%, -1%, 0) scale(1); }
-  to { transform: translate3d(2%, 2%, 0) scale(1.06); }
+  from { transform: translate3d(-3%, -2%, 0) scale(1); opacity: 0.75; }
+  to { transform: translate3d(3%, 3%, 0) scale(1.08); opacity: 1; }
+}
+
+/* Fine dot field drifting diagonally — gives the glass something to refract. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.32) 1px, transparent 1.6px);
+  background-size: 110px 110px;
+  opacity: 0.4;
+  animation: bgStars 70s linear infinite;
+  -webkit-mask-image: radial-gradient(120% 90% at 50% 0%, #000 30%, transparent 100%);
+  mask-image: radial-gradient(120% 90% at 50% 0%, #000 30%, transparent 100%);
+}
+[data-theme='light'] body::after {
+  background-image: radial-gradient(rgba(0, 0, 0, 0.28) 1px, transparent 1.6px);
+  opacity: 0.3;
+}
+@keyframes bgStars {
+  from { background-position: 0 0; }
+  to { background-position: 220px 220px; }
 }
 
 .glass {
@@ -331,7 +356,8 @@ h1, h2, h3 {
   .marquee-track,
   .vertical-track,
   .vertical-track-slow { animation: none !important; }
-  body::before { animation: none !important; }
+  body::before,
+  body::after { animation: none !important; }
 }
 
 @media (max-width: 640px) {
