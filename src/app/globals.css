@@ -116,6 +116,9 @@ body::before {
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   box-shadow: var(--glass-shadow);
 }
+/* liquidGL makes its target click-transparent by design; nav pills must stay clickable. */
+.liquid-glass { pointer-events: auto !important; }
+
 .glass-dark {
   background: rgba(0, 0, 0, 0.38);
   border: 1px solid rgba(255, 255, 255, 0.35);
