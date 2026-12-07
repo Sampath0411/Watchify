@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
 import type { Movie } from '@/lib/types';
 import type { BrowseResponse } from '@/lib/tmdb';
 import { MOVIES } from '@/lib/seed';
@@ -69,8 +69,14 @@ export function BrowseClient({
   const [sort, setSort] = useState('popular');
   const [data, setData] = useState(initial);
   const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const requestId = useRef(0);
+  const featuredRef = useRef<HTMLDivElement>(null);
+
+  const scrollFeatured = (direction: 1 | -1) => {
+    featuredRef.current?.scrollBy({ left: direction * 380, behavior: 'smooth' });
+  };
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -86,6 +92,7 @@ export function BrowseClient({
   useEffect(() => {
     const id = ++requestId.current;
     setLoading(true);
+    setFetchError(false);
     const params = new URLSearchParams({ sort, page: '1' });
     if (debounced) params.set('q', debounced);
     if (genre) params.set('genre', genre);
@@ -94,7 +101,7 @@ export function BrowseClient({
     fetch(`/api/movies?${params}`)
       .then((response) => response.json())
       .then((result: BrowseResponse) => { if (id === requestId.current) setData(result); })
-      .catch(() => undefined)
+      .catch(() => { if (id === requestId.current) setFetchError(true); })
       .finally(() => { if (id === requestId.current) setLoading(false); });
   }, [debounced, genre, year, language, sort]);
 
@@ -106,10 +113,17 @@ export function BrowseClient({
     if (year) params.set('year', year);
     if (language) params.set('language', language);
     setLoading(true);
+    setFetchError(false);
     try {
       const response = await fetch(`/api/movies?${params}`);
+      if (!response.ok) throw new Error('Could not load more films');
       const result: BrowseResponse = await response.json();
-      setData((prev) => ({ ...result, results: [...prev.results, ...result.results] }));
+      setData((prev) => ({
+        ...result,
+        results: Array.from(new Map([...prev.results, ...result.results].map((movie) => [movie.id, movie])).values()),
+      }));
+    } catch {
+      setFetchError(true);
     } finally {
       setLoading(false);
     }
@@ -124,13 +138,15 @@ export function BrowseClient({
   };
 
   const hasFilters = Boolean(query || genre || year || language || sort !== 'popular');
-  // The carousel at the top already shows these, so the grid skips them.
+  // A poster should appear once on this page: the Proof-ready row is hidden while
+  // filtering or searching, and its films are excluded from the grid otherwise.
   const featured = MOVIES.filter((movie) => FEATURED_IDS.includes(movie.id));
   const featuredIds = new Set(featured.map((movie) => movie.id));
-  const results = hasFilters ? data.results : data.results.filter((movie: Movie) => !featuredIds.has(movie.id));
+  const uniqueResults = Array.from(new Map(data.results.map((movie: Movie) => [movie.id, movie])).values());
+  const results = hasFilters ? uniqueResults : uniqueResults.filter((movie: Movie) => !featuredIds.has(movie.id));
 
   return (
-    <div className="mx-auto max-w-[1600px] px-4 pb-24 pt-32 md:px-10 md:pt-40">
+    <div className="mx-auto max-w-[1280px] px-4 pb-24 pt-32 md:px-10 md:pt-40">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
           <p className="label">The library</p>
@@ -141,22 +157,32 @@ export function BrowseClient({
         </p>
       </div>
 
-      <div className="mt-12 border-t border-border pt-8">
-        <div className="flex items-end justify-between gap-5">
-          <div>
-            <p className="label">Proof-ready</p>
-            <p className="mt-2 text-[13px] text-grey-500">Twelve hand-written questions each. These are the films to start with.</p>
-          </div>
-          <span className="label hidden md:block">Swipe →</span>
-        </div>
-        <div className="-mx-4 mt-6 flex gap-3 overflow-x-auto px-4 pb-3 md:mx-0 md:px-0">
-          {featured.map((movie) => (
-            <div key={movie.id} className="w-[140px] shrink-0 md:w-[180px]">
-              <PosterCard movie={movie} />
+      {!hasFilters && (
+        <div className="mt-12 border-t border-border pt-8">
+          <div className="flex items-end justify-between gap-5">
+            <div>
+              <p className="label">Proof-ready</p>
+              <p className="mt-2 text-[13px] text-grey-500">Twelve hand-written questions each. These are the films to start with.</p>
             </div>
-          ))}
+            <div className="hidden shrink-0 items-center gap-2 md:flex">
+              <span className="label mr-2">Swipe</span>
+              <button type="button" onClick={() => scrollFeatured(-1)} aria-label="Scroll proof-ready films back" className="flex h-10 w-10 items-center justify-center rounded-full border border-border transition-colors hover:bg-surface-2">
+                <ChevronLeft size={17} />
+              </button>
+              <button type="button" onClick={() => scrollFeatured(1)} aria-label="Scroll proof-ready films forward" className="flex h-10 w-10 items-center justify-center rounded-full border border-border transition-colors hover:bg-surface-2">
+                <ChevronRight size={17} />
+              </button>
+            </div>
+          </div>
+          <div ref={featuredRef} className="scroller-x -mx-4 mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 md:mx-0 md:px-0">
+            {featured.map((movie) => (
+              <div key={movie.id} className="w-[140px] shrink-0 snap-start md:w-[180px]">
+                <PosterCard movie={movie} />
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="sticky top-24 z-50 mt-10 -mx-4 rounded-lg border border-border bg-[var(--bg)]/90 px-4 py-4 backdrop-blur-xl md:mx-0 md:px-5">
         <div className="flex items-center gap-3">
@@ -184,12 +210,24 @@ export function BrowseClient({
           </button>
         </div>
 
+        {showFilters && (
+          <button type="button" aria-label="Close filters" onClick={() => setShowFilters(false)} className="fixed inset-0 z-[110] bg-black/60 md:hidden" />
+        )}
         <motion.div
           initial={false}
           animate={{ height: showFilters ? 'auto' : 0, opacity: showFilters ? 1 : 0 }}
-          className="overflow-hidden"
+          className={showFilters
+            ? 'fixed inset-x-0 bottom-0 z-[120] max-h-[85dvh] overflow-y-auto rounded-t-[28px] border border-border bg-[var(--bg)] px-5 pt-5 shadow-2xl md:static md:z-auto md:max-h-none md:overflow-visible md:rounded-none md:border-0 md:bg-transparent md:px-0 md:pt-5 md:shadow-none'
+            : 'hidden overflow-hidden md:block'}
+          style={showFilters ? { paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' } : undefined}
         >
-          <div className="flex flex-col gap-4 pt-5">
+          <div className="flex flex-col gap-4 md:pt-5">
+            <div className="flex items-center justify-between md:hidden">
+              <p className="font-display text-2xl">Filters</p>
+              <button type="button" onClick={() => setShowFilters(false)} aria-label="Close filters" className="flex h-11 w-11 items-center justify-center rounded-full border border-border">
+                <X size={18} />
+              </button>
+            </div>
             <ChipRow label="Genre" options={genres} value={genre} onChange={setGenre} />
             <div className="flex flex-wrap gap-5">
               <ChipRow label="Year" options={years.slice(0, 12).map(String)} value={year} onChange={setYear} />
@@ -199,6 +237,9 @@ export function BrowseClient({
             {hasFilters && (
               <button type="button" onClick={clear} className="self-start text-[12px] text-grey-500 underline decoration-grey-500/50 underline-offset-4 hover:text-text">Clear all filters</button>
             )}
+            <button type="button" onClick={() => setShowFilters(false)} className="pill pill-primary mt-3 w-full justify-center py-4 md:hidden">
+              Show results
+            </button>
           </div>
         </motion.div>
       </div>
@@ -211,6 +252,12 @@ export function BrowseClient({
           {data.source === 'seed' ? ' · demo catalogue' : ''}
         </p>
       </div>
+
+      {fetchError && (
+        <p className="mt-5 rounded-md border border-red/40 px-4 py-3 text-[13px] text-red" role="alert">
+          Could not refresh the catalogue. Showing the last films we loaded.
+        </p>
+      )}
 
       {results.length === 0 && !loading ? (
         <div className="mt-20 flex flex-col items-center text-center">

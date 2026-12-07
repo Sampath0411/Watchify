@@ -1,6 +1,6 @@
 import type { Movie } from './types';
 import { GENRES, MOVIES, MOVIE_BY_ID } from './seed';
-import { imdbRating } from './imdb';
+import { imdbForTmdb, imdbRating } from './imdb';
 
 const API = 'https://api.themoviedb.org/3';
 const IMAGE = 'https://image.tmdb.org/t/p/';
@@ -58,7 +58,8 @@ type TmdbResult = {
 
 async function mapResult(result: TmdbResult, genresMap: Map<number, string>, runtime?: number): Promise<Movie> {
   const year = Number(result.release_date?.slice(0, 4)) || 0;
-  const imdbId = result.external_ids?.imdb_id;
+  const mapped = imdbForTmdb(result.id);
+  const imdbId = result.external_ids?.imdb_id ?? mapped.imdbId;
   const imdb = imdbRating(imdbId);
   // List endpoints send genre_ids; the detail endpoint sends full genre objects instead.
   const namedGenres = result.genre_ids?.length
@@ -70,8 +71,8 @@ async function mapResult(result: TmdbResult, genresMap: Map<number, string>, run
     year,
     runtime: runtime || result.runtime || 0,
     imdbId,
-    imdbRating: imdb?.rating,
-    imdbVotes: imdb?.votes,
+    imdbRating: imdb?.rating ?? mapped.rating,
+    imdbVotes: imdb?.votes ?? mapped.votes,
     genres: namedGenres,
     language: languageName(result.original_language ?? 'en'),
     popularity: Math.round((result.popularity ?? 0) * 10) / 10,
@@ -81,6 +82,26 @@ async function mapResult(result: TmdbResult, genresMap: Map<number, string>, run
     tagline: '',
     cast: [],
   };
+}
+
+/** List endpoints do not return IMDb ids, so fill them in for consistent badges. */
+async function withImdbRating(movie: Movie): Promise<Movie> {
+  if (movie.imdbRating || !key()) return movie;
+  const mapped = imdbForTmdb(movie.id);
+  if (mapped.imdbId) {
+    movie.imdbId = mapped.imdbId;
+    movie.imdbRating = mapped.rating;
+    movie.imdbVotes = mapped.votes;
+    if (movie.imdbRating) return movie;
+  }
+  const external = await tmdb<{ imdb_id?: string }>(`/movie/${movie.id}/external_ids`);
+  const info = imdbRating(external?.imdb_id);
+  if (info) {
+    movie.imdbId = external?.imdb_id;
+    movie.imdbRating = info.rating;
+    movie.imdbVotes = info.votes;
+  }
+  return movie;
 }
 
 export interface BrowseParams {
@@ -112,9 +133,10 @@ export async function browseMovies(params: BrowseParams): Promise<BrowseResponse
       append_to_response: 'external_ids',
     });
     if (data) {
-      const results = await Promise.all(data.results
+      const mapped = await Promise.all(data.results
         .filter((result) => result.poster_path)
         .map((result) => mapResult(result, genresMap)));
+      const results = await Promise.all(mapped.map(withImdbRating));
       return { results, page, totalPages: data.total_pages, totalResults: data.total_results, source: 'tmdb' };
     }
   } else {
@@ -138,7 +160,8 @@ export async function browseMovies(params: BrowseParams): Promise<BrowseResponse
         .filter((result) => result.poster_path)
         .map((result) => mapResult(result, genresMap)));
       if (languageCode) results = results.filter((movie) => movie.language === params.language);
-      return { results, page, totalPages: data.total_pages, totalResults: data.total_results, source: 'tmdb' };
+      const enriched = await Promise.all(results.map(withImdbRating));
+      return { results: enriched, page, totalPages: data.total_pages, totalResults: data.total_results, source: 'tmdb' };
     }
   }
 
@@ -210,7 +233,8 @@ export async function trending(): Promise<Movie[]> {
   const data = await tmdb<{ results: TmdbResult[] }>('/trending/movie/week', { append_to_response: 'external_ids' });
   const genresMap = await genres();
   if (data) {
-    return Promise.all(data.results.filter((r) => r.poster_path).slice(0, 20).map((r) => mapResult(r, genresMap)));
+    const mapped = await Promise.all(data.results.filter((r) => r.poster_path).slice(0, 20).map((r) => mapResult(r, genresMap)));
+    return Promise.all(mapped.map(withImdbRating));
   }
   return [...MOVIES].sort((a, b) => b.popularity - a.popularity).slice(0, 20);
 }

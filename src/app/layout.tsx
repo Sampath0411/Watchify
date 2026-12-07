@@ -62,7 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Providers>
           <Nav />
-          <main className="min-h-screen pb-24 md:pb-0">{children}</main>
+          <main className="min-h-screen pb-32 md:pb-0">{children}</main>
           <MobileTabs />
         </Providers>
       </body>

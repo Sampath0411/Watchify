@@ -17,7 +17,20 @@ export default function LoginPage() {
           Sign in to keep your verified films, favorites and wrapped card on every device. No password needed.
         </p>
         <div className="mt-12">
-          <Suspense fallback={<p className="label">Loading sign in…</p>}>
+          <Suspense fallback={(
+            <div className="w-full max-w-md" aria-busy="true">
+              <span className="sr-only">Loading sign in…</span>
+              <div className="h-[52px] w-full rounded-pill bg-surface-2" aria-hidden="true" />
+              <div className="my-7 flex items-center gap-4" aria-hidden="true">
+                <span className="h-px flex-1 bg-border" />
+                <span className="h-3 w-6 rounded-pill bg-surface-2" />
+                <span className="h-px flex-1 bg-border" />
+              </div>
+              <div className="h-3 w-24 rounded-pill bg-surface-2" aria-hidden="true" />
+              <div className="mt-3 h-[52px] w-full rounded-pill bg-surface-2" aria-hidden="true" />
+              <div className="mt-3 h-[52px] w-full rounded-pill bg-surface-2" aria-hidden="true" />
+            </div>
+          )}>
             <LoginForm />
           </Suspense>
         </div>

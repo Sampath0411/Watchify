@@ -104,9 +104,9 @@ export function MeClient({ allMovies }: { allMovies: Movie[] }) {
               ) : (
                 <>
                   <p className="label mb-6">Drag to reorder · max 20</p>
-                  <Reorder.Group axis="x" values={favorites.map((movie) => movie.id)} onReorder={(ids) => reorderFavorites(ids)} className="flex gap-4 overflow-x-auto pb-6">
+                  <Reorder.Group axis="x" values={favorites.map((movie) => movie.id)} onReorder={(ids) => reorderFavorites(ids)} className="scroller-x flex snap-x snap-proximity gap-4 overflow-x-auto pb-6">
                     {favorites.map((movie, index) => (
-                      <Reorder.Item key={movie.id} value={movie.id} className="w-[160px] shrink-0 cursor-grab active:cursor-grabbing md:w-[210px]">
+                      <Reorder.Item key={movie.id} value={movie.id} className="w-[160px] shrink-0 snap-start cursor-grab active:cursor-grabbing md:w-[210px]">
                         <div className="flex items-start gap-2">
                           <span className="font-display text-4xl italic leading-none text-grey-500">{index + 1}</span>
                           <GripVertical size={14} className="mt-2 text-grey-500" />

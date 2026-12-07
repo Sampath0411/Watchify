@@ -200,7 +200,7 @@ export function MovieDetail({ movie, related }: { movie: Movie; related: Movie[]
                 <p className="label">Cast</p>
                 <p className="hidden font-mono text-[10px] uppercase tracking-wider text-grey-500 md:block">Scroll →</p>
               </div>
-              <div className="-mx-5 mt-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-4 md:mx-0 md:px-0">
+              <div className="scroller-x -mx-5 mt-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-4 md:mx-0 md:px-0">
                 {movie.cast.map((person, index) => (
                   <div key={`${person.name}-${index}`} className="reveal-up w-[92px] shrink-0 snap-start text-center" style={{ animationDelay: `${index * 0.04}s` }}>
                     <CastAvatar name={person.name} profile={person.profile} />
@@ -215,9 +215,9 @@ export function MovieDetail({ movie, related }: { movie: Movie; related: Movie[]
           {related.length > 0 && (
             <div className="mt-14 border-t border-border pt-10">
               <p className="label">More like this</p>
-              <div className="mt-5 flex gap-3 overflow-x-auto pb-3">
+              <div className="scroller-x mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3">
                 {related.map((item) => (
-                  <TransitionLink key={item.id} href={`/movie/${item.id}`} className="w-[92px] shrink-0" data-cursor="Open">
+                  <TransitionLink key={item.id} href={`/movie/${item.id}`} className="w-[92px] shrink-0 snap-start" data-cursor="Open">
                     <div className="aspect-[2/3] overflow-hidden rounded-md"><PosterImage path={item.poster} title={item.title} year={item.year} /></div>
                     <p className="mt-2 truncate text-[11px] text-grey-300">{item.title}</p>
                   </TransitionLink>

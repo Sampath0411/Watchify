@@ -171,14 +171,14 @@ export function QuizEngine({
   if (!question) return null;
 
   return (
-    <div className={`relative w-full ${compact ? '' : 'min-h-[calc(100vh-90px)]'}`}>
+    <div className={`relative w-full ${compact ? '' : 'min-h-[calc(100dvh-90px)]'}`}>
       {phase !== 'result' ? (
         <motion.div
           key={`q-${step}`}
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          className={compact ? 'py-4' : 'mx-auto flex min-h-[calc(100vh-120px)] max-w-3xl flex-col justify-center py-20'}
+          className={compact ? 'py-4' : 'mx-auto flex min-h-[calc(100dvh-120px)] max-w-3xl flex-col justify-center py-20'}
         >
             <div className="mb-8 flex items-center justify-between gap-4">
               <div className="flex items-center gap-2">
@@ -198,7 +198,7 @@ export function QuizEngine({
                   <circle cx="24" cy="24" r="20" className="ring-track" fill="none" strokeWidth="2" />
                   <circle cx="24" cy="24" r="20" className="ring-progress" fill="none" strokeWidth="2" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - progress)} />
                 </svg>
-                <span className="absolute inset-0 flex items-center justify-center font-mono text-[11px] text-text">{profile.timerDisabled ? '∞' : Math.ceil(time)}</span>
+                <span className="absolute inset-0 flex items-center justify-center font-mono text-[11px] tabular-nums text-text">{profile.timerDisabled ? '∞' : Math.ceil(time)}</span>
               </div>
               <span className="label shrink-0 text-right text-grey-500">{question.difficulty} · {movie.title}</span>
             </div>
@@ -231,7 +231,7 @@ export function QuizEngine({
                       color: correct ? 'var(--invert-text)' : 'var(--text)',
                     }}
                     transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                    className={`flex w-full items-center gap-4 rounded-md border px-5 py-4 text-left text-[15px] transition-colors md:py-5 ${isSelected ? 'border-white' : 'border-border hover:border-white/50'}`}
+                    className={`flex min-h-[52px] w-full items-center gap-4 rounded-md border px-5 py-4 text-left text-[15px] transition-colors md:py-5 ${isSelected ? 'border-white' : 'border-border hover:border-white/50'}`}
                     data-cursor={correct ? 'Correct' : 'Pick'}
                   >
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-pill border border-current font-mono text-[11px] opacity-60">{KEYS[position]}</span>
@@ -265,7 +265,7 @@ export function QuizEngine({
                       key={reason.id}
                       type="button"
                       onClick={() => { reportQuestion(question.id, reason.id); setReportOpen(false); }}
-                      className="rounded-pill border border-border px-3 py-1.5 text-[11px] text-grey-300 transition-colors hover:border-white/50 hover:text-text"
+                      className="flex min-h-[44px] items-center rounded-pill border border-border px-4 text-[11px] text-grey-300 transition-colors hover:border-white/50 hover:text-text"
                     >
                       {reason.label}
                     </button>
@@ -281,7 +281,7 @@ export function QuizEngine({
             <div className="mt-4 hidden font-mono text-[10px] uppercase tracking-wider text-grey-500 md:block">Press 1-4 to answer</div>
             </motion.div>
         ) : (
-          <motion.div key="result" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={compact ? 'py-8' : 'flex min-h-[calc(100vh-120px)] items-center justify-center py-20'}>
+          <motion.div key="result" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={compact ? 'py-8' : 'flex min-h-[calc(100dvh-120px)] items-center justify-center py-20'}>
             <motion.div
               initial={{ rotate: -8, scale: 0.9, opacity: 0 }}
               animate={{ rotate: 0, scale: 1, opacity: 1 }}

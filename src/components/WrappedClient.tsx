@@ -25,7 +25,29 @@ export function WrappedClient({
   const [selected, setSelected] = useState<Movie | null>(null);
   const [copied, setCopied] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const shareUrl = typeof window === 'undefined' ? `/w/${data.username}` : `${window.location.origin}/w/${data.username}`;
+
+  const downloadCard = async () => {
+    setDownloading(true);
+    try {
+      const response = await fetch(`/w/${data.username}/image`);
+      if (!response.ok) throw new Error('Image unavailable');
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `watchify-${data.username}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch {
+      window.open(`/w/${data.username}/image`, '_blank', 'noopener,noreferrer');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const copy = async () => {
     try {
@@ -40,7 +62,7 @@ export function WrappedClient({
   return (
     <div className="mx-auto max-w-[1400px] px-5 pb-24 pt-32 md:px-10 md:pt-44">
       <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-20">
-        <div className="mx-auto w-full max-w-[380px] shrink-0 lg:sticky lg:top-32 lg:mx-0 lg:w-[400px]">
+        <div className="mx-auto w-full max-w-[min(380px,100%)] shrink-0 lg:sticky lg:top-32 lg:mx-0 lg:w-[400px]">
           <WrappedCard data={data} />
           <p className="mt-6 text-center font-mono text-[10px] uppercase tracking-[0.14em] text-grey-500">
             Download · 1080 × 1920 · story format
@@ -60,9 +82,9 @@ export function WrappedClient({
             <button type="button" onClick={() => setShareOpen(true)} className="pill pill-primary px-7 py-4" data-cursor="Share">
               <Share2 size={16} /> Share card
             </button>
-            <a href={`/w/${data.username}/image`} download={`watchify-${data.username}.png`} className="pill px-6 py-4" data-cursor="Download">
-              <Download size={16} /> Download
-            </a>
+            <button type="button" onClick={() => void downloadCard()} disabled={downloading} className="pill px-6 py-4 disabled:opacity-60" data-cursor="Download">
+              <Download size={16} /> {downloading ? 'Preparing…' : 'Download'}
+            </button>
             <button type="button" onClick={copy} className="pill px-6 py-4" data-cursor="Copy">
               {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Copied' : 'Copy link'}
             </button>

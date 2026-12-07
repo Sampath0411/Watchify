@@ -46,6 +46,8 @@ export function PosterImage({
     <img
       src={src}
       alt={title ? (year ? `${title} (${year}) poster` : `${title} poster`) : 'Film poster'}
+      width={size === 'w780' ? 780 : 342}
+      height={size === 'w780' ? 1170 : 513}
       loading={priority ? 'eager' : 'lazy'}
       decoding="async"
       onError={() => setFailed(true)}

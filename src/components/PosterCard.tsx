@@ -123,7 +123,7 @@ export function PosterCard({
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         >
           <p className="font-display text-[19px] leading-tight tracking-[-0.02em] text-white">{movie.title}</p>
-          <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-white/60">{movie.year} · {movie.genres[0]}</p>
+          <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-white/60">{movie.year}</p>
           <div className="mt-3 flex items-center gap-2" onClick={(event) => event.stopPropagation()}>
             <button
               type="button"

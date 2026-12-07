@@ -47,7 +47,7 @@
   --border: #d5d5d1;
   --text: #0b0b0b;
   --text-body: #3d3d3d;
-  --text-muted: #767674;
+  --text-muted: #6d6d6a;
   --invert: #0b0b0b;
   --invert-text: #ffffff;
   /* White surfaces become the dark card here; black text becomes white. */
@@ -189,8 +189,27 @@ img { display: block; }
 
 /* Touch devices have no hover, so poster actions need a permanently visible target. */
 .poster-touch-add { display: none; }
-@media (hover: none) {
+@media (hover: none), (max-width: 767px) {
   .poster-touch-add { display: flex; }
+}
+
+.scroller-x {
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+a:focus-visible,
+button:focus-visible,
+[role="link"]:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 .shimmer {
@@ -253,12 +272,14 @@ img { display: block; }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .marquee-track { animation: none; }
+  .marquee-track,
+  .vertical-track,
+  .vertical-track-slow { animation: none !important; }
 }
 
 @media (max-width: 640px) {
   .hide-mobile { display: none !important; }
 }
-@media (min-width: 641px) {
+@media (min-width: 768px) {
   .show-mobile-only { display: none !important; }
 }

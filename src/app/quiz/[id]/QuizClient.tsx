@@ -23,7 +23,7 @@ function CooldownGate({ until, movie }: { until: number; movie: Movie }) {
   const label = `${pad(Math.floor(remaining / 3600000))}:${pad(Math.floor((remaining % 3600000) / 60000))}:${pad(Math.floor((remaining % 60000) / 1000))}`;
 
   return (
-    <div className="mx-auto flex min-h-[80vh] max-w-md flex-col items-center justify-center px-5 text-center">
+    <div className="mx-auto flex min-h-[80dvh] max-w-md flex-col items-center justify-center px-5 text-center">
       <div className="aspect-[2/3] w-40 rotate-[-4deg] overflow-hidden rounded-md">
         <PosterImage path={movie.poster} title={movie.title} year={movie.year} />
       </div>
@@ -44,6 +44,7 @@ export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
   const [started, setStarted] = useState(false);
   const [session, setSession] = useState<{ attemptId: string; questions: LiveQuestion[] } | null>(null);
   const [loading, setLoading] = useState(false);
+  const [beginError, setBeginError] = useState('');
   // A pass marks the film verified, which would swap the score screen away mid-read.
   const [finishedHere, setFinishedHere] = useState(false);
   // "Already proved" is not a dead end: a re-run is allowed any time.
@@ -59,12 +60,16 @@ export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
 
   const begin = async () => {
     setLoading(true);
+    setBeginError('');
     try {
       const params = new URLSearchParams({ exclude: (last?.questionIds ?? []).join(',') });
       const response = await fetch(`/api/quiz/${movie.id}?${params}`);
+      if (!response.ok) throw new Error('Quiz could not be loaded');
       const data = await response.json() as { attemptId: string; questions: LiveQuestion[] };
       setSession(data);
       setStarted(true);
+    } catch {
+      setBeginError('Could not load the questions. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -72,12 +77,23 @@ export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
 
   // Nothing is known until the local snapshot or the account loads.
   if (!hydrated) {
-    return <div className="min-h-[80vh]" aria-busy="true" />;
+    return (
+      <div className="mx-auto flex min-h-[80dvh] max-w-md flex-col items-center justify-center px-5" aria-busy="true">
+        <span className="sr-only">Loading quiz…</span>
+        <div className="aspect-[2/3] w-48 rotate-[-3deg] overflow-hidden rounded-md bg-surface-2" aria-hidden="true">
+          <div className="shimmer h-full w-full" />
+        </div>
+        <div className="mt-10 h-3 w-28 rounded-pill bg-surface-2" aria-hidden="true" />
+        <div className="mt-5 h-12 w-full rounded-md bg-surface-2" aria-hidden="true" />
+        <div className="mt-3 h-12 w-3/4 rounded-md bg-surface-2" aria-hidden="true" />
+        <div className="mt-8 h-12 w-44 rounded-pill bg-surface-2" aria-hidden="true" />
+      </div>
+    );
   }
 
   if (verified && !finishedHere && !rerun) {
     return (
-      <div className="mx-auto flex min-h-[80vh] max-w-md flex-col items-center justify-center px-5 text-center">
+      <div className="mx-auto flex min-h-[80dvh] max-w-md flex-col items-center justify-center px-5 text-center">
         <p className="label">Already proved</p>
         <h1 className="mt-5 font-display text-5xl leading-none tracking-[-0.04em]">You’re good.</h1>
         <p className="mt-4 text-grey-300">{movie.title} is already on your Watched list with a verified mark.</p>
@@ -93,7 +109,7 @@ export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
 
   if (capped && !finishedHere) {
     return (
-      <div className="mx-auto flex min-h-[80vh] max-w-md flex-col items-center justify-center px-5 text-center">
+      <div className="mx-auto flex min-h-[80dvh] max-w-md flex-col items-center justify-center px-5 text-center">
         <h1 className="font-display text-5xl leading-none tracking-[-0.04em]">That’s enough for today.</h1>
         <p className="mt-4 text-grey-300">Thirty attempts a day is the limit. Come back tomorrow — your list will still be here.</p>
         <TransitionLink href="/browse" className="pill mt-8">Browse something else</TransitionLink>
@@ -126,7 +142,7 @@ export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
   }
 
   return (
-    <div className="mx-auto flex min-h-[85vh] max-w-md flex-col items-center justify-center px-5 text-center">
+    <div className="mx-auto flex min-h-[85dvh] max-w-md flex-col items-center justify-center px-5 text-center">
       <motion.div
         className="aspect-[2/3] w-48 rotate-[-3deg] overflow-hidden rounded-md"
         initial={{ opacity: 0, y: 24, rotate: -10 }}
@@ -140,6 +156,7 @@ export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
       <p className="mt-6 text-sm leading-relaxed text-grey-300">
         Three questions. Twenty seconds each. Two right and it goes on your Watched list as verified. Miss it and you wait six hours.
       </p>
+      {beginError && <p className="mt-6 rounded-md border border-red/40 px-4 py-3 text-[13px] text-red">{beginError}</p>}
       <button type="button" onClick={() => void begin()} disabled={loading} className="pill pill-primary mt-8 px-8 py-4 text-[15px] disabled:opacity-60" data-cursor="Start quiz">
         {loading ? 'Drawing questions…' : 'Yes. Quiz me.'}
       </button>

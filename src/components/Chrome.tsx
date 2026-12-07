@@ -26,6 +26,8 @@ export function Nav() {
   const navLinks = [
     { href: '/browse', label: 'Browse' },
     { href: listsHref, label: 'My lists' },
+    { href: '/about', label: 'About' },
+    { href: '/settings', label: 'Settings' },
   ];
 
   return (
@@ -94,7 +96,7 @@ export function MobileTabs() {
   ];
 
   return (
-    <nav className="show-mobile-only fixed inset-x-0 bottom-0 z-[200] flex justify-center px-4 pb-4">
+    <nav className="show-mobile-only fixed inset-x-0 bottom-0 z-[200] flex justify-center px-4" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
       <div className="flex w-full max-w-[420px] items-center justify-around rounded-pill border border-white/10 bg-black/85 px-2 py-2 backdrop-blur-xl">
         {tabs.map(({ href, label, Icon }) => {
           const active = pathname === href;
