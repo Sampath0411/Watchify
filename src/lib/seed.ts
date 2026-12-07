@@ -22,7 +22,8 @@ const m = (
   title,
   year,
   runtime,
-  genres,
+  // Match TMDB's genre names so a card never reads "SCI-FI" on one page and "Science Fiction" on another.
+  genres: genres.map((genre) => (genre === 'Sci-Fi' ? 'Science Fiction' : genre)),
   language,
   popularity,
   poster,

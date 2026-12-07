@@ -22,6 +22,7 @@ export interface Movie {
   director: string;
   cast: CastMember[];
   tagline: string;
+  trailerKey?: string;
 }
 
 export interface Question {

@@ -66,7 +66,7 @@ export function LoginForm() {
       {sent ? (
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-lg border border-border bg-ink p-6">
           <p className="font-display text-3xl leading-tight tracking-[-0.03em]">Check your inbox.</p>
-          <p className="mt-3 text-sm text-grey-300">We sent a sign-in link to {email}. Open it on this device and your lists will be waiting.</p>
+          <p className="mt-3 text-sm text-grey-300">{`We sent a sign-in link to ${email}. Open it on this device and your lists will be waiting.`}</p>
           <button type="button" onClick={() => setSent(false)} className="mt-5 text-[13px] text-grey-500 underline underline-offset-4">Use a different email</button>
         </motion.div>
       ) : (

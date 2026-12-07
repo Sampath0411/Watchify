@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Lock, Moon, RotateCcw, Sun, Timer, Upload, UserRound } from 'lucide-react';
 import { useStore } from '@/lib/store';
+import { useSiteHost } from '@/lib/use-site-host';
 import { TransitionLink } from './Transition';
 
 function Toggle({ checked, onChange, label, description, Icon }: {
@@ -37,7 +38,8 @@ function Toggle({ checked, onChange, label, description, Icon }: {
 }
 
 export function SettingsClient() {
-  const { profile, updateProfile, reset, attempts, challenges, user, signOut } = useStore();
+  const { profile, updateProfile, reset, attempts, challenges, user, signOut, syncError } = useStore();
+  const host = useSiteHost();
   const [saved, setSaved] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -83,6 +85,13 @@ export function SettingsClient() {
           <Field label="Name" value={profile.name} onChange={(value) => updateProfile({ name: value })} />
           <Field label="Username" value={profile.username} prefix="/w/" onChange={(value) => updateProfile({ username: value.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() })} />
         </div>
+        {syncError && <p className="mt-4 text-[13px] text-red">{syncError}</p>}
+        <p className="mt-3 font-mono text-[11px] text-grey-500">
+          Your links: {host}/w/{profile.username || 'your-name'} and {host}/l/{profile.username || 'your-name'}
+        </p>
+        <p className={`mt-2 font-mono text-[11px] ${syncError ? 'text-red' : 'text-grey-500'}`}>
+          {syncError ?? (user ? 'Changes save automatically.' : 'Saved on this device only. Sign in to keep it everywhere.')}
+        </p>
         <div className="mt-5">
           <label className="label" htmlFor="bio">Bio</label>
           <div className="mt-2 rounded-md border border-border bg-surface px-5 py-4 focus-within:border-white/60">
@@ -146,7 +155,7 @@ export function SettingsClient() {
         <p className="label">Account</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <span className="pill cursor-default"><UserRound size={15} /> {user ? `${user.email ?? 'signed in'} · @${profile.username}` : 'Local demo mode'}</span>
-          <span className="label">{attempts.length} attempts · {challenges.length} challenges</span>
+          <span className="label">{`${attempts.length} attempts · ${challenges.length} challenges`}</span>
           {user ? (
             <button type="button" onClick={() => void signOut()} className="pill" data-cursor="Sign out">Sign out</button>
           ) : (

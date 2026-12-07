@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { WatchlistClient } from '@/components/WatchlistClient';
+import { ListResolver } from '@/components/ListResolver';
 import { Footer } from '@/components/Chrome';
 import { getWatchlist } from '@/lib/list-server';
 
@@ -8,6 +8,9 @@ export const revalidate = 0;
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
   const { username } = await params;
   const list = await getWatchlist(username);
+  if (!list.found) {
+    return { title: 'No one by that name', robots: { index: false, follow: false } };
+  }
   return { title: `${username}'s watchlist`, description: `${list.movies.length} films on ${list.name}'s watchlist.` };
 }
 
@@ -16,7 +19,12 @@ export default async function WatchlistPage({ params }: { params: Promise<{ user
   const list = await getWatchlist(username);
   return (
     <>
-      <WatchlistClient username={list.username} name={list.name} movies={list.movies} />
+      <ListResolver
+        username={list.username}
+        serverName={list.name}
+        serverMovies={list.movies}
+        serverFound={list.found}
+      />
       <Footer />
     </>
   );

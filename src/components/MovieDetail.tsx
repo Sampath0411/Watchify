@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Bookmark, Check, Clock3, Heart, ShieldCheck, Trophy } from 'lucide-react';
+import { ArrowRight, Bookmark, Check, Clock3, Heart, Play, ShieldCheck, Trophy } from 'lucide-react';
 import type { Movie } from '@/lib/types';
 import { useStore } from '@/lib/store';
 import { PosterImage } from './PosterImage';
@@ -72,6 +72,7 @@ export function MovieDetail({ movie, related }: { movie: Movie; related: Movie[]
   const cooldownUntil = failedAt ? failedAt + COOLDOWN : 0;
   const onCooldown = cooldownUntil > Date.now();
   const [mounted, setMounted] = useState(false);
+  const [playing, setPlaying] = useState(false);
   useEffect(() => setMounted(true), []);
 
   return (
@@ -120,6 +121,26 @@ export function MovieDetail({ movie, related }: { movie: Movie; related: Movie[]
           </div>
 
           <p className="body-copy mt-9 max-w-2xl text-[17px]">{movie.overview}</p>
+
+          {movie.trailerKey && (
+            <div className="mt-9">
+              {playing ? (
+                <div className="aspect-video w-full max-w-2xl overflow-hidden rounded-lg border border-border">
+                  <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${movie.trailerKey}?autoplay=1&rel=0`}
+                    title={`${movie.title} trailer`}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="h-full w-full"
+                  />
+                </div>
+              ) : (
+                <button type="button" onClick={() => setPlaying(true)} className="pill px-6 py-3" data-cursor="Play">
+                  <Play size={16} strokeWidth={1.5} /> Watch the trailer
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="mt-10 flex flex-col gap-3 sm:max-w-md">
             <button
@@ -175,10 +196,13 @@ export function MovieDetail({ movie, related }: { movie: Movie; related: Movie[]
 
           {movie.cast.length > 0 && (
             <div className="mt-10">
-              <p className="label">Cast</p>
-              <div className="-mx-5 mt-5 flex gap-5 overflow-x-auto px-5 pb-4 md:mx-0 md:px-0">
+              <div className="flex items-baseline justify-between gap-4">
+                <p className="label">Cast</p>
+                <p className="hidden font-mono text-[10px] uppercase tracking-wider text-grey-500 md:block">Scroll →</p>
+              </div>
+              <div className="-mx-5 mt-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-4 md:mx-0 md:px-0">
                 {movie.cast.map((person, index) => (
-                  <div key={`${person.name}-${index}`} className="reveal-up w-[92px] shrink-0 text-center" style={{ animationDelay: `${index * 0.04}s` }}>
+                  <div key={`${person.name}-${index}`} className="reveal-up w-[92px] shrink-0 snap-start text-center" style={{ animationDelay: `${index * 0.04}s` }}>
                     <CastAvatar name={person.name} profile={person.profile} />
                     <p className="mt-3 truncate text-[12px] font-medium text-text">{person.name}</p>
                     <p className="mt-1 truncate font-mono text-[9px] uppercase tracking-wider text-grey-500">{person.character}</p>

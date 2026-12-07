@@ -9,6 +9,7 @@ import { WrappedCard } from './WrappedCard';
 import { ShareSheet } from './ShareSheet';
 import { TransitionLink } from './Transition';
 import { useStore } from '@/lib/store';
+import { useSiteHost } from '@/lib/use-site-host';
 
 export function WrappedClient({
   data,
@@ -20,6 +21,7 @@ export function WrappedClient({
   isOwner: boolean;
 }) {
   const { challenges, profile } = useStore();
+  const host = useSiteHost();
   const [selected, setSelected] = useState<Movie | null>(null);
   const [copied, setCopied] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -51,7 +53,7 @@ export function WrappedClient({
             {isOwner ? 'Look at you.' : 'Think you know?'}
           </h1>
           <p className="body-copy mt-7 max-w-lg">
-            {data.verifiedCount} films earned their place on this list. Every one survived a quiz. Tap a poster and try to catch {isOwner ? 'yourself' : data.name} out.
+            {`${data.verifiedCount} films earned their place on this list. Every one survived a quiz. Tap a poster and try to catch ${isOwner ? 'yourself' : data.name} out.`}
           </p>
 
           <div className="mt-10 flex flex-wrap gap-3">
@@ -72,7 +74,7 @@ export function WrappedClient({
 
           <div className="mt-6 flex items-center gap-2 rounded-pill border border-border px-5 py-3 text-[13px] text-grey-300">
             <Link2 size={15} strokeWidth={1.5} />
-            <span className="font-mono text-[11px]">watchify.app/w/{data.username}</span>
+            <span className="font-mono text-[11px]">{host}/w/{data.username}</span>
           </div>
 
           {isOwner ? (
@@ -108,7 +110,7 @@ export function WrappedClient({
         <div className="flex items-end justify-between gap-6">
           <div>
             <p className="label">The proof</p>
-            <h2 className="mt-3 font-display text-[44px] leading-none tracking-[-0.04em] md:text-[64px]">{data.verifiedCount} verified films</h2>
+            <h2 className="mt-3 font-display text-[44px] leading-none tracking-[-0.04em] md:text-[64px]">{`${data.verifiedCount} verified films`}</h2>
           </div>
           <p className="hidden max-w-xs text-right text-sm text-grey-500 md:block">Tap one to challenge. The quiz is short. The questions are not.</p>
         </div>

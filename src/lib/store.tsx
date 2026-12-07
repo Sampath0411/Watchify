@@ -55,12 +55,18 @@ const DEFAULT_STATE: StoreState = {
 
 function read(): StoreState {
   if (typeof window === 'undefined') return DEFAULT_STATE;
+  const savedTheme = (() => {
+    try { return window.localStorage.getItem('watchify:theme'); } catch { return null; }
+  })();
+  const theme: Profile['theme'] = savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : DEFAULT_STATE.profile.theme;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<StoreState>;
+    if (!raw) return { ...DEFAULT_STATE, profile: { ...DEFAULT_STATE.profile, theme } };
+    const parsed = JSON.parse(raw) as Partial<StoreState> & { v?: number };
+    // Snapshots written before signed-in sync existed could carry account data.
+    if (parsed.v !== 2) return { ...DEFAULT_STATE, profile: { ...DEFAULT_STATE.profile, theme } };
     return {
-      profile: { ...DEFAULT_STATE.profile, ...parsed.profile },
+      profile: { ...DEFAULT_STATE.profile, ...parsed.profile, theme },
       userMovies: parsed.userMovies ?? DEFAULT_STATE.userMovies,
       attempts: parsed.attempts ?? [],
       challenges: parsed.challenges ?? [],
@@ -75,6 +81,7 @@ interface StoreContextValue extends StoreState {
   hydrated: boolean;
   user: User | null;
   authReady: boolean;
+  syncError: string | null;
   signOut: () => Promise<void>;
   setStatus: (tmdbId: number, status: MovieStatus) => void;
   markVerified: (tmdbId: number) => void;
@@ -82,7 +89,7 @@ interface StoreContextValue extends StoreState {
   reorderFavorites: (orderedIds: number[]) => void;
   recordAttempt: (attempt: QuizAttempt) => void;
   addChallenge: (challenge: PublicChallenge) => void;
-  reportQuestion: (questionId: string) => void;
+  reportQuestion: (questionId: string, reason?: string) => void;
   updateProfile: (updates: Partial<Profile>) => void;
   lastAttemptFor: (tmdbId: number) => QuizAttempt | undefined;
   reset: () => void;
@@ -98,6 +105,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [remoteLoading, setRemoteLoading] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  // Tracks whether the first state load already happened, so a late auth event
+  // cannot overwrite an edit the visitor just made.
+  const bootstrapped = useRef(false);
   const synced = useRef<string>(JSON.stringify(DEFAULT_STATE));
   const pendingSync = useRef<{ snapshot: StoreState; previous: string; serialized: string } | null>(null);
   const syncTimer = useRef<number | null>(null);
@@ -172,18 +183,49 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const next: StoreState = { profile, userMovies, attempts, challenges, reports };
       synced.current = JSON.stringify(next);
       setState(next);
-    } catch {
-      // Network or schema not ready — keep the local demo state.
+      setSyncError(null);
+    } catch (error) {
+      if (!current) return;
+      // Signed in and the account could not be read: never leave demo films visible.
+      const fallback: Profile = {
+        username: String(current.email?.split('@')[0] ?? 'movie'),
+        name: String((current.user_metadata as Row | undefined)?.full_name ?? current.email?.split('@')[0] ?? 'Movie fan'),
+        bio: '',
+        avatar: '',
+        isPrivate: false,
+        extendedTimer: false,
+        timerDisabled: false,
+        theme: 'dark',
+      };
+      synced.current = JSON.stringify({ profile: fallback, userMovies: {}, attempts: [], challenges: [], reports: [] });
+      setState({ profile: fallback, userMovies: {}, attempts: [], challenges: [], reports: [] });
+      setSyncError(`Your account did not load. ${error instanceof Error ? error.message : 'Try refreshing.'}`);
     } finally {
       setRemoteLoading(false);
       setHydrated(true);
     }
   }, []);
 
+  const resetToLocal = useCallback(() => {
+    // The account snapshot lives in Postgres; never leave it behind in localStorage.
+    try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* private browsing */ }
+    setState({ ...DEFAULT_STATE, userMovies: initialMovies() });
+    setSyncError(null);
+  }, []);
+
+  // Hydration must never clobber an edit the visitor already made.
+  const baseline = useRef<string | null>(null);
+  if (baseline.current === null) baseline.current = JSON.stringify(state);
+
+  const applyLocalSnapshot = useCallback(() => {
+    setState((prev) => (JSON.stringify(prev) === baseline.current ? read() : prev));
+    setHydrated(true);
+  }, []);
+
   useEffect(() => {
     if (!supabase) {
-      setState(read());
-      setHydrated(true);
+      bootstrapped.current = true;
+      applyLocalSnapshot();
       setAuthReady(true);
       return;
     }
@@ -194,13 +236,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const current = data.user ?? null;
       setUser(current);
       setAuthReady(true);
-      if (current) void loadRemote(current);
-      else { setState(read()); setHydrated(true); }
+      if (current) { bootstrapped.current = true; void loadRemote(current); }
+      else { bootstrapped.current = true; applyLocalSnapshot(); }
     }).catch(() => {
       if (!mounted) return;
       setAuthReady(true);
-      setState(read());
-      setHydrated(true);
+      bootstrapped.current = true;
+      applyLocalSnapshot();
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -209,22 +251,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const current = session?.user ?? null;
       setUser(current);
       setAuthReady(true);
-      if (current) void loadRemote(current);
-      else { setUser(null); setState(read()); setHydrated(true); }
+      if (current) { void loadRemote(current); return; }
+      if (event === 'SIGNED_OUT') {
+        // A real sign-out must not leave the account snapshot behind.
+        resetToLocal();
+        setHydrated(true);
+        return;
+      }
+      // INITIAL_SESSION with nobody signed in: reuse the local demo snapshot.
+      // Only bootstrap once, so a later edit is never overwritten.
+      if (!bootstrapped.current) {
+        bootstrapped.current = true;
+        applyLocalSnapshot();
+      }
     });
     return () => { mounted = false; subscription.unsubscribe(); };
-  }, [loadRemote]);
+  }, [loadRemote, resetToLocal, applyLocalSnapshot]);
 
   useEffect(() => {
     if (!hydrated || user) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, v: 2 }));
     } catch { /* private browsing */ }
   }, [state, hydrated, user]);
 
   useEffect(() => {
+    if (!hydrated) return;
     document.documentElement.dataset.theme = state.profile.theme;
-  }, [state.profile.theme]);
+    try { window.localStorage.setItem('watchify:theme', state.profile.theme); } catch { /* private browsing */ }
+  }, [state.profile.theme, hydrated]);
 
   const runSync = useCallback(async () => {
     const client = supabase;
@@ -246,7 +301,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       timer_disabled: snapshot.profile.timerDisabled,
       theme: snapshot.profile.theme,
     });
-    if (profileError) return;
+    if (profileError) {
+      setSyncError(profileError.code === '23505'
+        ? 'That username is already taken. Pick another one.'
+        : `Could not save your profile. ${profileError.message}`);
+      return;
+    }
+    setSyncError(null);
 
     const before = previous.userMovies ?? {};
     const removed = Object.keys(before).map(Number).filter((id) => !snapshot.userMovies[id]);
@@ -389,8 +450,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({ ...prev, challenges: [challenge, ...prev.challenges].slice(0, 100) }));
   }, []);
 
-  const reportQuestion = useCallback((questionId: string) => {
+  const reportQuestion = useCallback((questionId: string, reason?: string) => {
     setState((prev) => ({ ...prev, reports: prev.reports.includes(questionId) ? prev.reports : [...prev.reports, questionId] }));
+    // The category is best-effort: the local report stands either way.
+    void fetch('/api/report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ questionId, reason: reason ?? 'other' }),
+    }).catch(() => {});
   }, []);
 
   const updateProfile = useCallback((updates: Partial<Profile>) => {
@@ -405,19 +472,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [user]);
 
   const signOut = useCallback(async () => {
-    if (!supabase) return;
-    await supabase.auth.signOut();
+    // Clear the screen first: a slow auth call must never leave the user stuck signed in.
     setUser(null);
-    setState(read());
-  }, []);
+    resetToLocal();
+    if (!supabase) return;
+    try {
+      await Promise.race([
+        supabase.auth.signOut(),
+        new Promise((resolve) => window.setTimeout(resolve, 4000)),
+      ]);
+    } catch { /* the local session is already gone */ }
+    try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
+  }, [resetToLocal]);
 
   const lastAttemptFor = useCallback((tmdbId: number) => state.attempts.find((attempt) => attempt.tmdbId === tmdbId), [state.attempts]);
 
   const value = useMemo<StoreContextValue>(() => ({
-    ...state, hydrated, user, authReady, signOut,
+    ...state, hydrated, user, authReady, syncError, signOut,
     setStatus, markVerified, toggleFavorite, reorderFavorites, recordAttempt,
     addChallenge, reportQuestion, updateProfile, lastAttemptFor, reset,
-  }), [state, hydrated, user, authReady, signOut, setStatus, markVerified, toggleFavorite, reorderFavorites, recordAttempt, addChallenge, reportQuestion, updateProfile, lastAttemptFor, reset]);
+  }), [state, hydrated, user, authReady, syncError, signOut, setStatus, markVerified, toggleFavorite, reorderFavorites, recordAttempt, addChallenge, reportQuestion, updateProfile, lastAttemptFor, reset]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

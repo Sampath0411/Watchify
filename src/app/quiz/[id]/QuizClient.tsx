@@ -39,11 +39,15 @@ function CooldownGate({ until, movie }: { until: number; movie: Movie }) {
 }
 
 export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
-  const { lastAttemptFor, attempts, userMovies } = useStore();
+  const { lastAttemptFor, attempts, userMovies, hydrated } = useStore();
   const navigate = useNavigate();
   const [started, setStarted] = useState(false);
   const [session, setSession] = useState<{ attemptId: string; questions: LiveQuestion[] } | null>(null);
   const [loading, setLoading] = useState(false);
+  // A pass marks the film verified, which would swap the score screen away mid-read.
+  const [finishedHere, setFinishedHere] = useState(false);
+  // "Already proved" is not a dead end: a re-run is allowed any time.
+  const [rerun, setRerun] = useState(false);
   const last = lastAttemptFor(movie.id);
   const failedAt = last && !last.passed ? new Date(last.createdAt).getTime() : 0;
   const cooldownUntil = failedAt ? failedAt + COOLDOWN : 0;
@@ -66,18 +70,28 @@ export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
     }
   };
 
-  if (verified) {
+  // Nothing is known until the local snapshot or the account loads.
+  if (!hydrated) {
+    return <div className="min-h-[80vh]" aria-busy="true" />;
+  }
+
+  if (verified && !finishedHere && !rerun) {
     return (
       <div className="mx-auto flex min-h-[80vh] max-w-md flex-col items-center justify-center px-5 text-center">
         <p className="label">Already proved</p>
         <h1 className="mt-5 font-display text-5xl leading-none tracking-[-0.04em]">You’re good.</h1>
         <p className="mt-4 text-grey-300">{movie.title} is already on your Watched list with a verified mark.</p>
-        <TransitionLink href="/me" className="pill pill-primary mt-8">See your list</TransitionLink>
+        <div className="mt-8 flex flex-col items-center gap-3">
+          <TransitionLink href="/me" className="pill pill-primary">See your list</TransitionLink>
+          <button type="button" onClick={() => { setRerun(true); void begin(); }} className="text-[13px] text-grey-500 underline decoration-grey-500/50 underline-offset-4 hover:text-text">
+            Run the quiz again
+          </button>
+        </div>
       </div>
     );
   }
 
-  if (capped) {
+  if (capped && !finishedHere) {
     return (
       <div className="mx-auto flex min-h-[80vh] max-w-md flex-col items-center justify-center px-5 text-center">
         <h1 className="font-display text-5xl leading-none tracking-[-0.04em]">That’s enough for today.</h1>
@@ -87,13 +101,13 @@ export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
     );
   }
 
-  if (onCooldown) return <CooldownGate until={cooldownUntil} movie={movie} />;
+  if (onCooldown && !finishedHere) return <CooldownGate until={cooldownUntil} movie={movie} />;
 
   if (started && session) {
     return (
       <div className="mx-auto max-w-5xl px-4 pb-24 pt-28 md:px-10 md:pt-36">
         <div className="mb-6 flex items-center justify-between">
-          <button type="button" onClick={() => { setStarted(false); setSession(null); }} className="flex items-center gap-2 text-[13px] text-grey-500 hover:text-text">
+          <button type="button" onClick={() => { setStarted(false); setSession(null); setFinishedHere(false); }} className="flex items-center gap-2 text-[13px] text-grey-500 hover:text-text">
             <ArrowLeft size={15} /> Leave quiz
           </button>
           <span className="label text-grey-500">{owner ? `Challenge from ${owner}` : 'Proof quiz'}</span>
@@ -104,6 +118,7 @@ export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
           questions={session.questions}
           attemptId={session.attemptId}
           owner={owner}
+          onComplete={() => setFinishedHere(true)}
           onRetry={() => navigate('/browse')}
         />
       </div>
@@ -121,7 +136,7 @@ export function QuizClient({ movie, owner }: { movie: Movie; owner?: string }) {
         <PosterImage path={movie.poster} title={movie.title} year={movie.year} size="w780" />
       </motion.div>
       <p className="label mt-12">Before we start</p>
-      <h1 className="mt-4 font-display text-[48px] leading-[0.95] tracking-[-0.04em] md:text-[64px]">Did you actually watch <span className="italic">{movie.title}</span>?</h1>
+      <h1 className="mt-4 font-display text-[48px] leading-[0.95] tracking-[-0.04em] md:text-[64px]">{'Did you actually watch '}<span className="italic">{movie.title}</span>?</h1>
       <p className="mt-6 text-sm leading-relaxed text-grey-300">
         Three questions. Twenty seconds each. Two right and it goes on your Watched list as verified. Miss it and you wait six hours.
       </p>

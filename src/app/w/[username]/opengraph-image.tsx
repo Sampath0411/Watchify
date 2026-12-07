@@ -9,6 +9,7 @@ export const alt = 'Watchify wrapped card';
 
 export default async function Image({ params }: { params: Promise<{ username: string }> }) {
   const { username } = await params;
-  const { data } = await getWrapped(username);
+  const { data, found } = await getWrapped(username);
+  if (!found) return new Response('Not found', { status: 404 });
   return new ImageResponse(wrappedOG(data, false), { ...size });
 }

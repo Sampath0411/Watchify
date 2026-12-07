@@ -47,6 +47,7 @@ type TmdbResult = {
   release_date?: string;
   runtime?: number;
   genre_ids?: number[];
+  genres?: { id: number; name: string }[];
   original_language?: string;
   popularity?: number;
   poster_path?: string | null;
@@ -59,6 +60,10 @@ async function mapResult(result: TmdbResult, genresMap: Map<number, string>, run
   const year = Number(result.release_date?.slice(0, 4)) || 0;
   const imdbId = result.external_ids?.imdb_id;
   const imdb = imdbRating(imdbId);
+  // List endpoints send genre_ids; the detail endpoint sends full genre objects instead.
+  const namedGenres = result.genre_ids?.length
+    ? result.genre_ids.map((id) => genresMap.get(id)).filter((g): g is string => Boolean(g))
+    : (result.genres ?? []).map((genre) => genre.name);
   return {
     id: result.id,
     title: result.title,
@@ -67,7 +72,7 @@ async function mapResult(result: TmdbResult, genresMap: Map<number, string>, run
     imdbId,
     imdbRating: imdb?.rating,
     imdbVotes: imdb?.votes,
-    genres: (result.genre_ids ?? []).map((id) => genresMap.get(id)).filter((g): g is string => Boolean(g)),
+    genres: namedGenres,
     language: languageName(result.original_language ?? 'en'),
     popularity: Math.round((result.popularity ?? 0) * 10) / 10,
     poster: result.poster_path?.replace(/^\//, '') ?? '',
@@ -162,10 +167,14 @@ type Credits = {
   crew: { name: string; job: string }[];
 };
 
+type Videos = {
+  results: { key: string; site: string; type: string; official?: boolean }[];
+};
+
 export async function getMovie(id: number): Promise<Movie | null> {
   const genresMap = await genres();
-  const data = await tmdb<TmdbResult & { tagline?: string; credits?: Credits }>(`/movie/${id}`, {
-    append_to_response: 'credits,external_ids',
+  const data = await tmdb<TmdbResult & { tagline?: string; credits?: Credits; videos?: Videos }>(`/movie/${id}`, {
+    append_to_response: 'credits,external_ids,videos',
   });
   if (data) {
     const movie = await mapResult(data, genresMap, data.runtime);
@@ -176,6 +185,12 @@ export async function getMovie(id: number): Promise<Movie | null> {
       character: person.character,
       profile: person.profile_path ?? undefined,
     }));
+    const clips = (data.videos?.results ?? []).filter((video) => video.site === 'YouTube');
+    const trailer = clips.find((video) => video.type === 'Trailer' && video.official)
+      ?? clips.find((video) => video.type === 'Trailer')
+      ?? clips.find((video) => video.type === 'Teaser')
+      ?? clips[0];
+    movie.trailerKey = trailer?.key;
     return movie;
   }
   return MOVIE_BY_ID.get(id) ?? null;

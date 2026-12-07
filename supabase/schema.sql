@@ -76,14 +76,27 @@ create index if not exists quiz_attempts_user_idx on public.quiz_attempts(user_i
 create index if not exists challenges_owner_idx on public.challenges(owner_id, created_at desc);
 create index if not exists questions_tmdb_idx on public.questions(tmdb_id);
 
--- Create a profile row when someone signs up.
+-- Create a profile row when someone signs up. Usernames stay readable: sam, sam2, sam3.
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  base text;
+  candidate text;
+  suffix integer := 0;
 begin
+  base := lower(regexp_replace(split_part(coalesce(new.email, 'movie'), '@', 1), '[^a-zA-Z0-9_]', '', 'g'));
+  if base = '' then base := 'movie'; end if;
+
+  candidate := left(base, 20);
+  while exists (select 1 from public.profiles p where p.username = candidate) loop
+    suffix := suffix + 1;
+    candidate := left(base, 18) || suffix::text;
+  end loop;
+
   insert into public.profiles (id, username, name, avatar_url)
   values (
     new.id,
-    regexp_replace(split_part(coalesce(new.email, 'movie'), '@', 1), '[^a-zA-Z0-9_]', '', 'g') || '_' || substr(new.id::text, 1, 4),
+    candidate,
     coalesce(new.raw_user_meta_data->>'full_name', split_part(coalesce(new.email, 'movie'), '@', 1)),
     upper(left(coalesce(new.raw_user_meta_data->>'full_name', split_part(coalesce(new.email, 'movie'), '@', 1)), 1))
   )
@@ -199,6 +212,9 @@ create trigger guard_verification
   before update on public.user_movies
   for each row execute function public.guard_verification();
 
--- Google sign-in: enable provider in Dashboard → Authentication → Providers → Google.
--- Magic link: enable Email provider (it is on by default).
+-- One-off cleanup for handles created by the old name_ab12 pattern.
+-- Change the values, then run both lines. Run as the project owner, not the anon key.
+-- update public.profiles set username = 'sampathlox' where username = 'sampathlox_5bdc';
+
+-- Google sign-in: enable provider in Dashboard → Authentication → Providers → Google.-- Magic link: enable Email provider (it is on by default).
 -- Add http://localhost:3000/auth/callback and your production URL to Authentication → URL Configuration → Redirect URLs.

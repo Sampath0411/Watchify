@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { ArrowRight, Flag, RotateCcw } from 'lucide-react';
 import type { Difficulty, Movie } from '@/lib/types';
 import { useStore } from '@/lib/store';
@@ -55,6 +55,7 @@ export function QuizEngine({
   const [answers, setAnswers] = useState<{ questionId: string; token: string; selected: number }[]>([]);
   const [final, setFinal] = useState<{ score: number; passed: boolean } | null>(null);
   const [serverError, setServerError] = useState('');
+  const [reportOpen, setReportOpen] = useState(false);
   const advanced = useRef(false);
 
   const limit = profile.timerDisabled ? 999 : profile.extendedTimer ? 40 : 20;
@@ -65,6 +66,7 @@ export function QuizEngine({
     setTime(limit);
     setSelected(null);
     setPhase('question');
+    setReportOpen(false);
     advanced.current = false;
   }, [step, limit]);
 
@@ -170,16 +172,14 @@ export function QuizEngine({
 
   return (
     <div className={`relative w-full ${compact ? '' : 'min-h-[calc(100vh-90px)]'}`}>
-      <AnimatePresence mode="wait">
-        {phase !== 'result' ? (
-          <motion.div
-            key={`q-${step}`}
-            initial={{ opacity: 0, x: 60, rotate: 1.5 }}
-            animate={{ opacity: 1, x: 0, rotate: 0 }}
-            exit={{ opacity: 0, x: -60, rotate: -1.5 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className={compact ? 'py-4' : 'mx-auto flex min-h-[calc(100vh-120px)] max-w-3xl flex-col justify-center py-20'}
-          >
+      {phase !== 'result' ? (
+        <motion.div
+          key={`q-${step}`}
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          className={compact ? 'py-4' : 'mx-auto flex min-h-[calc(100vh-120px)] max-w-3xl flex-col justify-center py-20'}
+        >
             <div className="mb-8 flex items-center justify-between gap-4">
               <div className="flex items-center gap-2">
                 {questions.map((_, index) => (
@@ -243,17 +243,45 @@ export function QuizEngine({
             </div>
 
             {serverError && <p className="mt-4 text-[13px] text-red">{serverError}</p>}
+            {phase === 'reveal' && currentFeedback?.correctIndex === -1 && (
+              <p className="mt-4 text-[13px] text-grey-300">Time is up. That one counts as a miss.</p>
+            )}
 
-            <div className="mt-6 flex items-center justify-between gap-4">
-              <button type="button" onClick={() => reportQuestion(question.id)} className="flex items-center gap-2 text-[12px] text-grey-500 transition-colors hover:text-text" disabled={reports.includes(question.id)}>
-                <Flag size={13} strokeWidth={1.5} />
-                {reports.includes(question.id) ? 'Reported — thanks' : 'Bad question?'}
-              </button>
-              <span className="hidden font-mono text-[10px] uppercase tracking-wider text-grey-500 md:block">Press 1-4 to answer</span>
+            <div className="mt-6">
+              {reports.includes(question.id) ? (
+                <p className="flex items-center gap-2 text-[12px] text-grey-500">
+                  <Flag size={13} strokeWidth={1.5} /> Reported. We read every one.
+                </p>
+              ) : reportOpen ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[12px] text-grey-500">What went wrong?</span>
+                  {[
+                    { id: 'wrong-answer', label: 'Wrong answer' },
+                    { id: 'two-answers', label: 'Two answers fit' },
+                    { id: 'typo', label: 'Typo' },
+                    { id: 'wrong-film', label: 'Wrong film' },
+                  ].map((reason) => (
+                    <button
+                      key={reason.id}
+                      type="button"
+                      onClick={() => { reportQuestion(question.id, reason.id); setReportOpen(false); }}
+                      className="rounded-pill border border-border px-3 py-1.5 text-[11px] text-grey-300 transition-colors hover:border-white/50 hover:text-text"
+                    >
+                      {reason.label}
+                    </button>
+                  ))}
+                  <button type="button" onClick={() => setReportOpen(false)} className="text-[11px] text-grey-500 underline underline-offset-4">Cancel</button>
+                </div>
+              ) : (
+                <button type="button" onClick={() => setReportOpen(true)} className="flex items-center gap-2 text-[12px] text-grey-500 transition-colors hover:text-text">
+                  <Flag size={13} strokeWidth={1.5} /> Bad question?
+                </button>
+              )}
             </div>
-          </motion.div>
+            <div className="mt-4 hidden font-mono text-[10px] uppercase tracking-wider text-grey-500 md:block">Press 1-4 to answer</div>
+            </motion.div>
         ) : (
-          <motion.div key="result" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className={compact ? 'py-8' : 'flex min-h-[calc(100vh-120px)] items-center justify-center py-20'}>
+          <motion.div key="result" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={compact ? 'py-8' : 'flex min-h-[calc(100vh-120px)] items-center justify-center py-20'}>
             <motion.div
               initial={{ rotate: -8, scale: 0.9, opacity: 0 }}
               animate={{ rotate: 0, scale: 1, opacity: 1 }}
@@ -303,7 +331,6 @@ export function QuizEngine({
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
     </div>
   );
 }

@@ -9,7 +9,10 @@ export const revalidate = 0;
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
   const { username } = await params;
-  const { data } = await getWrapped(username);
+  const { data, found } = await getWrapped(username);
+  if (!found) {
+    return { title: 'No one by that name', robots: { index: false, follow: false } };
+  }
   return {
     title: `${username}'s wrapped`,
     description: `${data.verifiedCount} verified films. ${data.hours} hours. Your list. No lies.`,
@@ -24,7 +27,22 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
 
 export default async function WrappedPage({ params }: { params: Promise<{ username: string }> }) {
   const { username } = await params;
-  const { data, movies: serverMovies } = await getWrapped(username);
+  const { data, movies: serverMovies, found } = await getWrapped(username);
+
+  if (!found) {
+    return (
+      <>
+        <WrappedResolver
+          username={username}
+          serverData={data}
+          serverMovies={serverMovies}
+          serverFound={false}
+          allMovies={MOVIES}
+        />
+        <Footer />
+      </>
+    );
+  }
 
   let extra: typeof MOVIES = [];
   try { extra = await trending(); } catch { extra = []; }
@@ -33,7 +51,7 @@ export default async function WrappedPage({ params }: { params: Promise<{ userna
 
   return (
     <>
-      <WrappedResolver username={username} serverData={data} serverMovies={serverMovies} allMovies={allMovies} />
+      <WrappedResolver username={username} serverData={data} serverMovies={serverMovies} serverFound allMovies={allMovies} />
       <Footer />
     </>
   );

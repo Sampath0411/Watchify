@@ -5,14 +5,19 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        black: '#000000',
-        ink: '#0B0B0B',
-        'ink-2': '#161616',
-        line: '#262626',
-        'grey-500': '#8A8A8A',
-        'grey-300': '#BDBDBD',
-        paper: '#F4F4F2',
-        white: '#FFFFFF',
+        black: 'rgb(var(--tw-black-rgb) / <alpha-value>)',
+        white: 'rgb(var(--tw-white-rgb) / <alpha-value>)',
+        ink: 'var(--surface)',
+        'ink-2': 'var(--surface-2)',
+        surface: 'var(--surface)',
+        'surface-2': 'var(--surface-2)',
+        line: 'var(--border)',
+        border: 'var(--border)',
+        text: 'var(--text)',
+        body: 'var(--text-body)',
+        'grey-500': 'var(--text-muted)',
+        'grey-300': 'var(--text-body)',
+        paper: 'var(--paper)',
         red: '#E5484D',
       },
       borderRadius: {

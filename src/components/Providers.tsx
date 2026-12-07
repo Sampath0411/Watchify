@@ -4,7 +4,6 @@ import { useEffect } from 'react';
 import Lenis from 'lenis';
 import { StoreProvider } from '@/lib/store';
 import { TransitionProvider } from './Transition';
-import { Cursor } from './Cursor';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
@@ -25,7 +24,6 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <StoreProvider>
       <TransitionProvider>
-        <Cursor />
         {children}
       </TransitionProvider>
     </StoreProvider>

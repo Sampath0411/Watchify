@@ -186,23 +186,77 @@ const POOLS: Record<number, Question[]> = {
   ]),
 };
 
+const FILLER_GENRES = ['Western', 'Musical', 'Documentary', 'Game Show', 'Romance', 'Horror', 'Sport', 'News'];
+const FILLER_NAMES = ['Meryl Streep', 'Tom Hanks', 'Sofia Coppola', 'Denis Villeneuve', 'Cate Blanchett', 'Idris Elba'];
+const FILLER_LANGUAGES = ['French', 'Spanish', 'Mandarin', 'Japanese', 'Italian', 'German'];
+
+/** Keeps order (the answer stays first) and drops blanks and repeats. */
+function distinct(values: (string | undefined)[]): string[] {
+  const out: string[] = [];
+  for (const value of values) {
+    const clean = value?.trim();
+    if (clean && !out.includes(clean)) out.push(clean);
+  }
+  return out;
+}
+
+type Candidate = [Difficulty, string, string[], number] | null;
+
 /** A working fallback pool derived from real catalogue metadata for movies without a curated set. */
 function generatedPool(movie: Movie): Question[] {
-  const director = movie.director;
-  const firstActor = movie.cast[0]?.name ?? 'Unknown';
-  const secondActor = movie.cast[1]?.name ?? 'Unknown';
-  const other = ['Meryl Streep', 'Tom Hanks', 'Sofia Coppola', 'Denis Villeneuve'];
-  const fakeGenres = ['Western', 'Musical', 'Documentary', 'Game Show'];
-  return pool(movie.id, [
-    ['easy', `Who directed ${movie.title}?`, [director, ...other.filter((name) => name !== director).slice(0, 3)], 0],
-    ['easy', `Which year did ${movie.title} come out?`, [String(movie.year), String(movie.year + 1), String(movie.year - 2), String(movie.year + 3)], 0],
-    ['easy', `Which of these actors appears in ${movie.title}?`, [firstActor, ...other.filter((name) => name !== firstActor).slice(0, 3)], 0],
-    ['medium', `Which genre is NOT part of ${movie.title}?`, [fakeGenres[0], ...movie.genres.slice(0, 3)], 0],
-    ['medium', `Who plays the lead in ${movie.title}?`, [firstActor, secondActor, ...other.slice(0, 2)], 0],
-    ['medium', `Which language is ${movie.title} in?`, [movie.language, 'French', 'Spanish', 'Mandarin'].filter((v, i, a) => a.indexOf(v) === i).slice(0, 4), 0],
-    ['hard', `What is the runtime of ${movie.title}?`, [`${movie.runtime} min`, `${movie.runtime + 20} min`, `${movie.runtime - 15} min`, `${movie.runtime + 40} min`], 0],
-    ['hard', `Which of these is NOT a genre of ${movie.title}?`, [fakeGenres[1], ...movie.genres.slice(0, 3)], 0],
-  ]);
+  const director = movie.director?.trim() || '';
+  const cast = movie.cast.map((person) => person.name?.trim()).filter(Boolean) as string[];
+  const lead = cast[0] ?? '';
+  const support = cast[1] ?? '';
+  const realGenres = distinct(movie.genres);
+  const fakeGenres = FILLER_GENRES.filter((genre) => !realGenres.includes(genre));
+  const fakeNames = FILLER_NAMES.filter((name) => !cast.includes(name));
+  const language = movie.language?.trim() || '';
+
+  // Three real genres lets us ask which one is missing. Fewer than three and the
+  // only honest question left is which one the film actually has.
+  const genreRows: Candidate[] = realGenres.length >= 3
+    ? [
+        ['medium', `Which genre is NOT part of ${movie.title}?`, [fakeGenres[0], ...realGenres.slice(0, 3)], 0],
+        ['hard', `Which of these is NOT a genre of ${movie.title}?`, [fakeGenres[1], ...realGenres.slice(-3)], 0],
+      ]
+    : realGenres.length >= 1
+      ? [
+          ['medium', `Which genre is ${movie.title}?`, [realGenres[0], ...fakeGenres.slice(0, 3)], 0],
+        ]
+      : [];
+
+  const candidates: Candidate[] = [
+    director ? ['easy', `Who directed ${movie.title}?`, [director, ...fakeNames.slice(0, 3)], 0] : null,
+    movie.year >= 1900
+      ? ['easy', `Which year did ${movie.title} come out?`, [String(movie.year), String(movie.year + 1), String(movie.year - 2), String(movie.year + 3)], 0]
+      : null,
+    lead ? ['easy', `Which of these actors appears in ${movie.title}?`, [lead, ...fakeNames.slice(0, 3)], 0] : null,
+    ...genreRows,
+    lead && support
+      ? ['medium', `Who plays the lead in ${movie.title}?`, [lead, support, ...fakeNames.slice(0, 2)], 0]
+      : null,
+    language
+      ? ['medium', `Which language is ${movie.title} in?`, [language, ...FILLER_LANGUAGES.filter((lang) => lang !== language).slice(0, 3)], 0]
+      : null,
+    movie.runtime > 0
+      ? ['hard', `What is the runtime of ${movie.title}?`, [`${movie.runtime} min`, `${movie.runtime + 20} min`, `${movie.runtime - 15} min`, `${movie.runtime + 40} min`], 0]
+      : null,
+  ];
+
+  const rows: Row[] = candidates
+    .filter((row): row is Row => row !== null)
+    .map((row) => [row[0], row[1], distinct(row[2]).slice(0, 4), 0] as Row)
+    // A question needs four choices. Anything thinner would give the answer away.
+    .filter((row) => row[2].length === 4);
+
+  // Metadata can be thin on brand-new releases. Keep the pool drawable regardless.
+  if (rows.length < 3) {
+    const words = movie.title.trim().split(/\s+/).filter(Boolean).length;
+    rows.push(['hard', `How many words are in the title of ${movie.title}?`, [`${words}`, `${words + 1}`, `${words + 2}`, `${Math.max(words - 1, 1)}`], 0]);
+  }
+
+  return pool(movie.id, rows);
 }
 
 export function getQuestionPool(movie: Movie): Question[] {

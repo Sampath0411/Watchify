@@ -6,7 +6,9 @@ export async function GET(request: Request) {
   const code = searchParams.get('code');
   const tokenHash = searchParams.get('token_hash');
   const type = searchParams.get('type');
-  const next = searchParams.get('next') ?? '/me';
+  // Only same-site relative paths are allowed back through the callback.
+  const rawNext = searchParams.get('next') ?? '/me';
+  const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/me';
   const supabase = await createClient();
 
   if (!supabase) {

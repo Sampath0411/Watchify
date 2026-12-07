@@ -4,8 +4,10 @@ import { useState } from 'react';
 import { Check, Copy, Link2, Share2 } from 'lucide-react';
 import type { Movie } from '@/lib/types';
 import { PosterCard } from './PosterCard';
+import { useSiteHost } from '@/lib/use-site-host';
 
 export function WatchlistClient({ username, name, movies }: { username: string; name: string; movies: Movie[] }) {
+  const host = useSiteHost();
   const [copied, setCopied] = useState(false);
   const url = typeof window === 'undefined' ? `/l/${username}` : `${window.location.origin}/l/${username}`;
 
@@ -33,10 +35,10 @@ export function WatchlistClient({ username, name, movies }: { username: string; 
         <div>
           <p className="label">Shared list</p>
           <h1 className="mt-4 font-display text-[58px] leading-[0.9] tracking-[-0.045em] md:text-[96px]">
-            {name}’s <span className="text-grey-500">watchlist.</span>
+            {`${name}’s `}<span className="text-grey-500">watchlist.</span>
           </h1>
           <p className="body-copy mt-6 max-w-lg">
-            {movies.length} films waiting to be watched. These are free adds — no quiz required until they move to Watched.
+            {`${movies.length} films waiting to be watched. These are free adds — no quiz required until they move to Watched.`}
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -49,7 +51,7 @@ export function WatchlistClient({ username, name, movies }: { username: string; 
 
       <div className="mt-6 flex items-center gap-2 rounded-pill border border-border px-5 py-3 text-[13px] text-grey-300">
         <Link2 size={15} strokeWidth={1.5} />
-        <span className="font-mono text-[11px]">watchify.app/l/{username}</span>
+        <span className="font-mono text-[11px]">{host}/l/{username}</span>
       </div>
 
       {movies.length === 0 ? (

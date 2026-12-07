@@ -47,6 +47,8 @@ function ChipRow({
   );
 }
 
+const FEATURED_IDS = [157336, 27205, 155, 496243, 244786, 329865, 545611, 324857, 419430, 120467, 313369, 438631];
+
 export function BrowseClient({
   initial,
   genres,
@@ -121,6 +123,10 @@ export function BrowseClient({
   };
 
   const hasFilters = Boolean(query || genre || year || language || sort !== 'popular');
+  // The carousel at the top already shows these, so the grid skips them.
+  const featured = MOVIES.filter((movie) => FEATURED_IDS.includes(movie.id));
+  const featuredIds = new Set(featured.map((movie) => movie.id));
+  const results = hasFilters ? data.results : data.results.filter((movie: Movie) => !featuredIds.has(movie.id));
 
   return (
     <div className="mx-auto max-w-[1600px] px-4 pb-24 pt-32 md:px-10 md:pt-40">
@@ -143,7 +149,7 @@ export function BrowseClient({
           <span className="label hidden md:block">Swipe →</span>
         </div>
         <div className="-mx-4 mt-6 flex gap-3 overflow-x-auto px-4 pb-3 md:mx-0 md:px-0">
-          {MOVIES.filter((movie) => [157336, 27205, 155, 496243, 244786, 329865, 545611, 324857, 419430, 120467, 313369, 438631].includes(movie.id)).map((movie) => (
+          {featured.map((movie) => (
             <div key={movie.id} className="w-[140px] shrink-0 md:w-[180px]">
               <PosterCard movie={movie} />
             </div>
@@ -197,11 +203,16 @@ export function BrowseClient({
       </div>
 
       <div className="mt-6 flex items-center justify-between">
-        <p className="label">{loading ? 'Looking…' : `${data.totalResults.toLocaleString()} films`}{data.source === 'seed' ? ' · demo catalogue' : ''}</p>
+        <p className="label">
+          {loading
+            ? 'Looking…'
+            : `${(hasFilters ? data.totalResults : results.length).toLocaleString()} films`}
+          {data.source === 'seed' ? ' · demo catalogue' : ''}
+        </p>
         <p className="label hidden md:block">Hover a poster to add</p>
       </div>
 
-      {data.results.length === 0 && !loading ? (
+      {results.length === 0 && !loading ? (
         <div className="mt-20 flex flex-col items-center text-center">
           <p className="font-display text-4xl italic">Nothing there.</p>
           <p className="mt-3 text-sm text-grey-500">Try a different search or clear a filter or two.</p>
@@ -209,7 +220,7 @@ export function BrowseClient({
         </div>
       ) : (
         <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 md:gap-x-5">
-          {data.results.map((movie: Movie, index: number) => (
+          {results.map((movie: Movie, index: number) => (
             <div key={movie.id} className={index % 7 === 3 ? 'md:mt-10' : index % 7 === 5 ? 'md:mt-5' : ''}>
               <PosterCard movie={movie} index={index} />
             </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { Bookmark, Check, Heart, Plus } from 'lucide-react';
 import type { Movie } from '@/lib/types';
@@ -29,6 +29,16 @@ export function PosterCard({
   const isFavorite = Boolean(entry?.isFavorite);
   const ref = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState(false);
+  // Touch screens never hover, so the overlay has to be permanent there.
+  const [coarse, setCoarse] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia('(pointer: coarse)');
+    setCoarse(query.matches);
+    const sync = () => setCoarse(query.matches);
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
+  const revealed = hovered || coarse;
   const [flying, setFlying] = useState(false);
   const [origin, setOrigin] = useState({ x: 0, y: 0 });
   const [target, setTarget] = useState({ x: 0, y: 0 });
@@ -117,8 +127,8 @@ export function PosterCard({
         )}
 
         <motion.div
-          className="absolute inset-0 flex flex-col justify-end rounded-md bg-gradient-to-t from-black via-black/40 to-transparent p-3 opacity-0"
-          animate={{ opacity: hovered ? 1 : 0, y: hovered ? 0 : 12 }}
+          className={`absolute inset-0 flex flex-col justify-end rounded-md bg-gradient-to-t from-black via-black/40 to-transparent p-3 ${revealed ? '' : 'pointer-events-none'}`}
+          animate={{ opacity: revealed ? 1 : 0, y: revealed ? 0 : 12 }}
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         >
           <p className="font-display text-[19px] leading-tight tracking-[-0.02em] text-white">{movie.title}</p>

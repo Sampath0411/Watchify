@@ -128,6 +128,9 @@ export function Footer() {
           <p className="max-w-md text-[11px] leading-relaxed text-grey-500">
             This product uses the TMDB API but is not endorsed or certified by TMDB. Movie posters and data courtesy of The Movie Database. IMDb ratings from IMDb’s non-commercial dataset.
           </p>
+          <p className="font-mono text-[10px] uppercase tracking-wider text-grey-500">
+            {`build ${process.env.NEXT_PUBLIC_BUILD_SHA ?? 'local'}`}
+          </p>
         </div>
       </div>
     </footer>

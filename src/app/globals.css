@@ -28,6 +28,9 @@
   --text-muted: var(--grey-500);
   --invert: var(--white);
   --invert-text: var(--black);
+  /* Tailwind's white/black, flipped by the light theme so cards invert cleanly. */
+  --tw-white-rgb: 255 255 255;
+  --tw-black-rgb: 0 0 0;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --micro: 180ms;
@@ -47,6 +50,9 @@
   --text-muted: #767674;
   --invert: #0b0b0b;
   --invert-text: #ffffff;
+  /* White surfaces become the dark card here; black text becomes white. */
+  --tw-white-rgb: 11 11 11;
+  --tw-black-rgb: 255 255 255;
   color-scheme: light;
 }
 
