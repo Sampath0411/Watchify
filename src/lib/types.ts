@@ -3,6 +3,7 @@ export type Difficulty = 'easy' | 'medium' | 'hard';
 export interface CastMember {
   name: string;
   character: string;
+  profile?: string;
 }
 
 export interface Movie {

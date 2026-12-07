@@ -11,6 +11,32 @@ import { TransitionLink } from './Transition';
 import { formatVotes } from '@/lib/imdb-format';
 
 const COOLDOWN = 6 * 60 * 60 * 1000;
+const CAST_IMAGE = 'https://image.tmdb.org/t/p/w185';
+
+function CastAvatar({ name, profile }: { name: string; profile?: string }) {
+  const [failed, setFailed] = useState(false);
+  const initials = name.split(' ').map((part) => part[0]).slice(0, 2).join('');
+
+  if (!profile || failed) {
+    return (
+      <div className="mx-auto flex h-[76px] w-[76px] items-center justify-center rounded-pill border border-border bg-surface font-display text-2xl text-grey-300">
+        {initials}
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={`${CAST_IMAGE}${profile}`}
+      alt={name}
+      loading="lazy"
+      width={76}
+      height={76}
+      onError={() => setFailed(true)}
+      className="mx-auto h-[76px] w-[76px] rounded-pill border border-border object-cover grayscale transition-[filter] duration-500 hover:grayscale-0"
+    />
+  );
+}
 
 function useCountdown(target: number) {
   const [now, setNow] = useState(() => Date.now());
@@ -153,9 +179,7 @@ export function MovieDetail({ movie, related }: { movie: Movie; related: Movie[]
               <div className="-mx-5 mt-5 flex gap-5 overflow-x-auto px-5 pb-4 md:mx-0 md:px-0">
                 {movie.cast.map((person, index) => (
                   <div key={`${person.name}-${index}`} className="reveal-up w-[92px] shrink-0 text-center" style={{ animationDelay: `${index * 0.04}s` }}>
-                    <div className="mx-auto flex h-[76px] w-[76px] items-center justify-center rounded-pill border border-border bg-surface font-display text-2xl text-grey-300">
-                      {person.name.split(' ').map((part) => part[0]).slice(0, 2).join('')}
-                    </div>
+                    <CastAvatar name={person.name} profile={person.profile} />
                     <p className="mt-3 truncate text-[12px] font-medium text-text">{person.name}</p>
                     <p className="mt-1 truncate font-mono text-[9px] uppercase tracking-wider text-grey-500">{person.character}</p>
                   </div>

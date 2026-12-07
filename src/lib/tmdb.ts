@@ -174,6 +174,7 @@ export async function getMovie(id: number): Promise<Movie | null> {
     movie.cast = (data.credits?.cast ?? []).slice(0, 12).map((person) => ({
       name: person.name,
       character: person.character,
+      profile: person.profile_path ?? undefined,
     }));
     return movie;
   }
