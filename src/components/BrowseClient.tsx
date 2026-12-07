@@ -7,6 +7,7 @@ import type { Movie } from '@/lib/types';
 import type { BrowseResponse } from '@/lib/tmdb';
 import { MOVIES } from '@/lib/seed';
 import { PosterCard } from './PosterCard';
+import { useStore } from '@/lib/store';
 
 const sorts = [
   { value: 'popular', label: 'Popular' },
@@ -72,6 +73,7 @@ export function BrowseClient({
   const [fetchError, setFetchError] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const requestId = useRef(0);
+  const { user } = useStore();
   const featuredRef = useRef<HTMLDivElement>(null);
 
   const scrollFeatured = (direction: 1 | -1) => {
@@ -81,8 +83,20 @@ export function BrowseClient({
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const initialGenre = params.get('genre');
-    if (initialGenre && genres.includes(initialGenre)) setGenre(initialGenre);
-  }, [genres]);
+    if (initialGenre && genres.includes(initialGenre)) {
+      setGenre(initialGenre);
+      return;
+    }
+    // No URL genre: start from the signed-in user's onboarding preference.
+    if (user) {
+      try {
+        const raw = window.localStorage.getItem(`watchify:prefs:${user.id}`);
+        const prefs = raw ? JSON.parse(raw) as { genres?: string[] } : null;
+        const first = prefs?.genres?.find((genre) => genres.includes(genre));
+        if (first) setGenre(first);
+      } catch { /* no saved preferences yet */ }
+    }
+  }, [genres, user]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(query), 300);

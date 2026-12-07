@@ -149,6 +149,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
       const reports = ((reportsRes.data ?? []) as Row[]).map((row) => String(row.question_id));
 
+      // Genre preferences saved at onboarding travel with the account.
+      const savedPrefs = pr.preferences as { genres?: unknown } | undefined;
+      if (Array.isArray(savedPrefs?.genres)) {
+        try {
+          window.localStorage.setItem(
+            `watchify:prefs:${current.id}`,
+            JSON.stringify({ genres: savedPrefs.genres.filter((g): g is string => typeof g === 'string'), done: true }),
+          );
+        } catch { /* private browsing */ }
+      }
+
       const next: StoreState = { profile, userMovies, attempts, challenges, reports };
       synced.current = JSON.stringify(next);
       setState(next);
